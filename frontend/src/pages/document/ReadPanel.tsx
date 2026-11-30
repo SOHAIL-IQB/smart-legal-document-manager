@@ -3,11 +3,13 @@ import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { getVersion, saveVersion, type VersionSummary } from '@/api/document'
+import { ErrorNote } from '@/components/ErrorNote'
 import { Field } from '@/components/Field'
-import { describeError } from '@/lib/errors'
 import { exactTime, timeAgo } from '@/lib/time'
 
 import { lineForm } from './VersionColumn'
+
+export { ErrorNote }
 
 type ReadProps = {
   documentId: number
@@ -65,23 +67,6 @@ export function ReadPanel({ documentId, version, withdrawnBy }: ReadProps) {
         <div className="reading__text">{text.data.content}</div>
       )}
     </article>
-  )
-}
-
-export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void }) {
-  const { message, requestId } = describeError(error)
-  return (
-    <div role="alert" className="form-alert">
-      <p>{message}</p>
-      {requestId && <p className="form-alert__reference">Reference: {requestId}</p>}
-      {retry && (
-        <p>
-          <button type="button" className="text-button" onClick={retry}>
-            Try again
-          </button>
-        </p>
-      )}
-    </div>
   )
 }
 

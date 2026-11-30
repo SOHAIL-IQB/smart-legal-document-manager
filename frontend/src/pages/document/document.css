@@ -36,12 +36,9 @@
   text-wrap: balance;
 }
 
-/* A washi label, not a control: flat on the sheet, edged by a crease, no lift. */
+/* The role label (app.css: a label on the band) sits on the title's baseline. */
 .workspace__heading .tag--label {
   margin-bottom: 0.35em;
-  border: 1px solid var(--crease-sheet);
-  box-shadow: none;
-  cursor: default;
 }
 
 .workspace__actions {

@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 
 import { AccountMenu } from './AccountMenu'
+import { Inbox } from './Inbox'
 import { useOpenPalette } from './paletteContext'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -19,9 +20,7 @@ export function AppHeader() {
         <NavLink to="/documents" end className="tag">
           Documents
         </NavLink>
-        <NavLink to="/notifications" className="tag">
-          Notifications
-        </NavLink>
+        <Inbox />
       </nav>
       <div className="app-header__tools">
         <button

@@ -1,0 +1,97 @@
+/* The 404: the band with the wordmark and the title, like every page's; under it the washi ground,
+   the address in the withdrawn line form (dashed): there is nothing on the record there. */
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background-color: var(--color-washi);
+  background-image: var(--grain-ground);
+  color: var(--color-sumi);
+}
+
+.not-found__face {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: clamp(150px, 24svh, 260px);
+  padding: 12px clamp(20px, 4vw, 56px) clamp(18px, 3svh, 28px);
+  color: var(--color-fold);
+  background-color: var(--color-vermilion);
+  background-image: var(--grain-sheet);
+  box-shadow: 0 12px 20px -14px rgb(var(--paper-shadow) / 0.45);
+}
+
+.not-found__wordmark {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--color-fold);
+  font-size: 1.5rem; /* large text: the floor for anything on vermilion */
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.not-found__wordmark:focus-visible {
+  outline-color: var(--color-fold);
+}
+
+.not-found__mark {
+  width: 20px;
+  height: 20px;
+  background-color: var(--color-washi);
+  background-image: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 0.75px),
+    rgb(216 58 46 / 0.7) calc(50% - 0.75px) calc(50% + 0.75px),
+    transparent calc(50% + 0.75px)
+  );
+}
+
+.not-found__underside {
+  flex: 1;
+  width: 100%;
+  max-width: 40rem;
+  padding: clamp(28px, 6svh, 56px) clamp(20px, 4vw, 56px) 64px;
+}
+
+.not-found__title {
+  margin: 0;
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+}
+
+.not-found__text {
+  margin: 0 0 28px;
+  max-width: 34rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.not-found__path {
+  padding-bottom: 2px;
+  border-bottom: 1px dashed var(--color-sumi-soft);
+  font-family: inherit;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.not-found__ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .not-found__face {
+    min-height: 0;
+  }
+}

@@ -124,7 +124,8 @@ workspace expires after 24 hours (`DEMO_WORKSPACE_HOURS`): its sessions stop at 
 needs the `X-Requested-With` header and is limited per IP (`DEMO_WORKSPACES_PER_IP`).
 
 **Your data.** `GET /auth/me/export` downloads your profile, memberships, the versions you wrote,
-your activity and your notifications, for the documents you can still access.
+your activity and your notifications, for the documents you can still access, as
+`inkstep-export-<user id>-<date>.json`.
 `DELETE /auth/me` deletes your account after asking for your password again:
 - Documents only you belong to are deleted, and you leave the others.
 - It is refused (`409`, with the list) while you are the last owner of a document other people

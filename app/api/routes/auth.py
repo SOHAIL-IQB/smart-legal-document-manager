@@ -86,7 +86,7 @@ def session(user: OptionalUser) -> SessionResponse:
     responses={200: {"description": "Sent as a JSON file download"}},
 )
 def export_me(user: CurrentUser, response: Response, db: DbSession) -> dict[str, object]:
-    filename = f"sldm-export-{user.id}-{utcnow().date().isoformat()}.json"
+    filename = f"inkstep-export-{user.id}-{utcnow().date().isoformat()}.json"
     response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return account_service.export_account(db, user)
 

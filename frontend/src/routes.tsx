@@ -3,7 +3,6 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { Landing } from '@/pages/Landing'
 import { NotFound } from '@/pages/NotFound'
-import { Placeholder } from '@/pages/Placeholder'
 
 // Data-mode routes: https://reactrouter.com/start/data/routing
 export const routes: RouteObject[] = [
@@ -27,8 +26,14 @@ export const routes: RouteObject[] = [
             path: '/documents/:documentId',
             lazy: async () => ({ Component: (await import('@/pages/DocumentPage')).DocumentPage }),
           },
-          { path: '/notifications', element: <Placeholder title="Notifications" task="F8" /> },
-          { path: '/account', element: <Placeholder title="Account" task="F8" /> },
+          {
+            path: '/notifications',
+            lazy: async () => ({ Component: (await import('@/pages/Notifications')).Notifications }),
+          },
+          {
+            path: '/account',
+            lazy: async () => ({ Component: (await import('@/pages/Account')).Account }),
+          },
         ],
       },
     ],

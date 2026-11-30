@@ -179,6 +179,10 @@ errors tied by `aria-describedby`. Rate-limit (429) and wrong-password messages 
 - An account page with data export (download) and account deletion (password, the 409 list of
   documents explained).
 - The 404 page.
+- **Done 2026-11-30 (LOG 038):** the owner chose "Popover and page" for notifications and to rename
+  the export file (`inkstep-export-<id>-<date>.json`, the one backend change).
+  - The finish review went fix, fix, then ship.
+  - Deliberate breaks: 101 of 101 frontend (19 new), 1 of 1 backend.
 
 **F9. `DESIGN.md`**
 - After F4 and one app screen are built, impeccable's documenter writes `DESIGN.md` and

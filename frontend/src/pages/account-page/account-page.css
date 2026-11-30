@@ -1,0 +1,111 @@
+/* The account page: three sections on ruled lines. The last, deletion, sits behind a dashed rule,
+   the withdrawn line form, because what it does cannot be undone. */
+
+.account-page__body {
+  max-width: 44rem;
+  padding: clamp(20px, 4vh, 36px) var(--pad) 72px;
+}
+
+.account-section {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 28px 0;
+  border-top: 1px solid var(--crease-ground);
+}
+
+.account-section:first-child {
+  padding-top: 8px;
+  border-top: 0;
+}
+
+.account-section p {
+  margin: 0;
+  max-width: 60ch;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.account-section__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.account-section--last {
+  border-top: 2px dashed var(--color-vermilion-ink);
+}
+
+.account-facts {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+}
+
+.account-facts > div {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--crease-ground);
+}
+
+.account-facts > div:last-child {
+  border-bottom: 0;
+}
+
+.account-facts dt {
+  color: var(--color-sumi-soft);
+}
+
+.account-facts dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.account-delete {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 30rem;
+}
+
+.account-delete__list {
+  display: grid;
+  gap: 6px;
+  margin: -8px 0 0;
+  padding-left: 1.1rem;
+  list-style: square;
+  max-width: 60ch;
+  line-height: 1.45;
+}
+
+.account-delete__list li::marker {
+  color: var(--color-vermilion-ink);
+}
+
+.account-delete__owned {
+  margin: 6px 0 0;
+  padding-left: 1.1rem;
+  list-style: square;
+}
+
+.account-delete__owned a {
+  color: var(--color-sumi);
+  font-weight: 500;
+  text-decoration-color: var(--color-vermilion-ink);
+  text-underline-offset: 0.2em;
+}
+
+.account-delete__button {
+  justify-self: start;
+}
+
+@media (max-width: 640px) {
+  .account-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

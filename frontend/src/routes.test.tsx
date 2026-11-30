@@ -19,7 +19,7 @@ function renderAt(path: string) {
 
 test('an unknown address shows the not-found page', () => {
   renderAt('/no/such/page')
-  expect(screen.getByRole('heading', { name: "This page doesn't exist" })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'No such page.' })).toBeTruthy()
 })
 
 test('the signed-in area is behind the guard', async () => {

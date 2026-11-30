@@ -127,6 +127,13 @@ def test_export_never_includes_another_users_inbox_or_documents(
     assert data["notifications"] == []
 
 
+def test_export_downloads_as_a_named_inkstep_file(client, alice):
+    response = client.get(EXPORT, headers=alice.headers)
+    disposition = response.headers["content-disposition"]
+    assert disposition.startswith(f'attachment; filename="inkstep-export-{alice.id}-')
+    assert disposition.endswith('.json"')
+
+
 def test_export_needs_sign_in(client):
     assert client.get(EXPORT).status_code == 401
 

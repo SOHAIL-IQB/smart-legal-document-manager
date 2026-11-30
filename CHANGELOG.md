@@ -77,11 +77,20 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
     - restoring, and for owners withdrawing, a version;
     - the activity log as sentences; sharing by email with roles; renaming; uploading a file as a
       new version.
+  - Notifications: the header's tag shows the unread count and opens the latest notices; each leads
+    to the version it is about and is marked read on the way. `/notifications` lists them all, with
+    an Unread filter and mark read, one or all.
+  - The account page: your details, "Download your data", and deleting your account with your
+    password, the consequences stated first and, when you are the last owner of shared documents,
+    those documents linked. Demo accounts are told their workspace deletes itself.
+  - A page for unknown addresses, with the ways back.
 
 ### Changed (Phase 9)
 
 - A collapsed comparison (`context=N`) never returns a `skip` row for a single line; the line is
   returned instead.
+- The data export downloads as `inkstep-export-<user id>-<date>.json`, so it is recognizable among
+  other downloads.
 - **CI:**
   - lint and a coverage floor (97.5%);
   - a PostgreSQL job that round-trips the migrations and runs the full suite;

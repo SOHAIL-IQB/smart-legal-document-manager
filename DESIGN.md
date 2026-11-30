@@ -232,7 +232,7 @@ Lines carry meaning by their form. A solid 2px rule is a live version, a dashed 
 ### Buttons
 Few and square; most actions are words or tags.
 - **Shape:** square (0px).
-- **Primary:** Ink Vermilion fill, fold-white 1.0625rem text at 500, 12px 22px padding, 48px high. One per view: sign in, create account, create document, open the demo workspace.
+- **Primary:** Ink Vermilion fill, fold-white 1.0625rem text at 500, 12px 22px padding, 48px high. One per view: sign in, create account, create document, open the demo workspace, delete my account, go to the start (the 404). Where a harmless action shares a view with the primary ("Download your data" above "Delete my account"), it is a large washi tag.
 - **Hover / Focus:** fill deepens to Deep Ink Vermilion over 200ms `--ease-paper`; focus is the global 2px sumi outline at 3px offset. Pending states set `cursor: progress`.
 - **Outline (landing Replay):** 1px Ink Vermilion border and text, transparent fill, an 8% Ink Vermilion wash on hover.
 
@@ -273,6 +273,16 @@ The document workspace keeps every version in a margin column beside the text: n
 - **Comparing:** two ruled columns with sumi-wash line numbers; changed lines lie on a faint washi tint, removed words are struck and added words underlined in Ink Vermilion; long unchanged stretches fold into an underlined "N unchanged lines" control. On phones each change stacks the earlier version over the later, each labelled.
 - **Numbers:** padded figures (04) in figure positions (the margin, the selects); plain numerals in sentences and headings ("Version 4", "restores version 2").
 - **Labels on the band:** a state, such as the reader's role, is a washi tag with no lift and a crease edge; an action is a washi tag with the tag shadow.
+
+### Notices
+- **The count:** the header's Notifications tag carries the unread count in a small square of Ink Vermilion (22px, fold-white 0.8125rem figures). The tag's accessible name says the count; a polite live region announces changes.
+- **The inbox:** a washi slip (420px, the menu shadow) under the tag, with the four latest notices; only the list scrolls, and "See all notifications" stands on its own crease-ruled foot.
+- **A notice:** one ruled line: the API's own sentence, then a line with the time in sumi wash and, on the full page, "Mark read" at the right (its 40px target taken back with a negative margin, so every row keeps the same rhythm). Unread is the words at 500 in sumi, a small turned corner in Ink Vermilion before them (the palette's mark), and the word "Unread" for screen readers; read is 400 in sumi wash with no mark. A notice about a document you no longer have leads nowhere.
+- **The page:** All and Unread as tabs on a crease rail, the choice kept in the address (`?show=unread`), "Mark all read" as a large tag on the band, "Show earlier notifications" as words.
+
+### The Account Page and the 404
+- **Account:** the band says "Account." with the person's name as a state label. Below, three sections on a 44rem measure, ruled by creases, titled at 1.75rem 300: You (a ruled list of facts, sumi-wash terms beside 500 values), Your data, and Delete your account. Deletion comes last, behind a 2px dashed Ink Vermilion rule (the withdrawn line form): what it removes is stated in a square-marked list before the password field and the one primary button. The 409 names the documents to hand over as links. A demo account reads that its workspace deletes itself instead of seeing a form.
+- **404:** outside the signed-in shell: the band carries the wordmark and "No such page.", the washi underside the address in the withdrawn line form (a dashed underline) and the ways back.
 
 ### The Sheet and its Folds (signature)
 The landing's square vermilion sheet carries its crease lines in fold white at 40% (dashed for a withdrawn version, doubled for a restored one). The margin column lists fold numbers 01–04 as a slider; the shown fold fills its number with vermilion. Its lower-right corner is the next action: a washi flap turned back over a cream ground, lifting 16° on its crease on hover or focus and 26° while pending. Changed words keep a short afterglow (1.9s) after each fold.

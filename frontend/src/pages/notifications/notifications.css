@@ -1,0 +1,21 @@
+/* The notifications page: the record of what happened, on ruled lines under the band. */
+
+.notifications__body {
+  max-width: 52rem;
+  padding: clamp(20px, 4vh, 36px) var(--pad) 64px;
+}
+
+.notifications__state {
+  margin: 8px 0 20px;
+  max-width: 56ch;
+  color: var(--color-sumi-soft);
+  text-wrap: pretty;
+}
+
+.notifications .notices + .text-button {
+  margin-top: 16px;
+}
+
+.tabs__count {
+  font-variant-numeric: tabular-nums;
+}

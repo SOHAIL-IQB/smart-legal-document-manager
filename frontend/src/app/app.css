@@ -413,6 +413,180 @@
   font-size: 0.875rem;
 }
 
+/* ---- Notices: the inbox slip and the notifications page ------------------------------------------ */
+
+.tag:disabled {
+  color: var(--color-sumi-soft);
+  cursor: default;
+}
+
+.tag:disabled:hover {
+  box-shadow: 0 1px 2px rgb(var(--paper-shadow) / 0.3);
+}
+
+/* The unread count: a small vermilion-ink square on the tag, fold-white figures. */
+.tag__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  background: var(--color-vermilion-ink);
+  color: var(--color-fold);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A label on the band, not a control: flat on the sheet, edged by a crease, no lift. */
+.page-band .tag--label {
+  border: 1px solid var(--crease-sheet);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* The latest notices, on a washi slip laid under the header's tag. Nothing slides: it is there. */
+.inbox {
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(560px, calc(100svh - 96px));
+  padding: 16px 20px 10px;
+  background-color: var(--color-washi);
+  background-image: var(--grain-ground);
+  color: var(--color-sumi);
+  box-shadow:
+    0 2px 6px rgb(var(--paper-shadow) / 0.2),
+    0 24px 48px -16px rgb(var(--paper-shadow) / 0.5);
+}
+
+.inbox:focus-visible {
+  outline: 2px solid var(--color-vermilion-ink);
+  outline-offset: 2px;
+}
+
+.inbox__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--crease-ground);
+}
+
+.inbox__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* Only the notices scroll: the head and the way to the full page stay in view. */
+.inbox .notices {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.inbox__empty {
+  margin: 16px 0;
+  color: var(--color-sumi-soft);
+  text-wrap: pretty;
+}
+
+.inbox .notice:last-child {
+  border-bottom: 0;
+}
+
+.inbox__all {
+  align-self: stretch;
+  margin: 0 -4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--crease-ground);
+}
+
+.notices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One notice per ruled line: a corner mark for unread, the API's own words, when it happened. */
+.notice {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--crease-ground);
+}
+
+.notices--compact .notice {
+  padding: 12px 0;
+  gap: 4px 10px;
+}
+
+/* Unread: a small turned corner in vermilion-ink, and the words at 500 in sumi. Read: no mark,
+   400 in sumi-soft. */
+.notice__mark {
+  width: 10px;
+  height: 10px;
+  margin-top: 0.45em;
+}
+
+.notice[data-unread] .notice__mark {
+  background: linear-gradient(to bottom right, var(--color-vermilion-ink) 50%, transparent 50%);
+}
+
+.notice__body {
+  display: grid;
+  gap: 2px;
+}
+
+.notice__message {
+  color: var(--color-sumi);
+  font-weight: 400;
+  line-height: 1.4;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.notice:not([data-unread]) .notice__message {
+  color: var(--color-sumi-soft);
+}
+
+.notice[data-unread] .notice__message {
+  font-weight: 500;
+}
+
+a.notice__message {
+  text-decoration: none;
+}
+
+a.notice__message:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-vermilion-ink);
+  text-underline-offset: 0.2em;
+}
+
+.notice__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.notice__when {
+  color: var(--color-sumi-soft);
+  font-size: 0.875rem;
+}
+
+.notice__read {
+  margin-block: -10px; /* keeps its 40px target without pushing the time away from the words */
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
 /* ---- Phones: the header wraps into two lines ----------------------------------------------------- */
 
 @media (max-width: 640px) {

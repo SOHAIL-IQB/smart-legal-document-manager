@@ -2049,3 +2049,137 @@ fake API holds the sample's real history: 04 restores 02 and carries 02's hash. 
 - TanStack Query infinite queries: https://tanstack.com/query/v5/docs/framework/react/guides/infinite-queries
 - Visually hidden content: https://www.a11yproject.com/posts/how-to-hide-content/
 
+
+## 038 — 2026-11-30 — Phase 9 F8: notifications, the account page and the 404
+
+**Owner's answers:**
+- "Popover and page": the header's Notifications tag opens the latest notices, and "See all" leads
+  to `/notifications`.
+- "Rename it": the export downloads as `inkstep-export-<user id>-<date>.json`.
+
+The direction is recorded as a pinned contract in
+`.impeccable/surfaces/frontend-src-pages-account-tsx.md`.
+
+**Backend (test-first):** `GET /auth/me/export` names its file `inkstep-export-<id>-<date>.json`.
+`tests/test_account.py::test_export_downloads_as_a_named_inkstep_file` failed first. README and
+CHANGELOG say so.
+
+**What was built:**
+- **The inbox** (`app/Inbox.tsx`, `app/NoticeItem.tsx`, `app/useNotices.ts`):
+  - a Radix Popover from the header's Notifications tag, which replaced the Notifications link;
+  - the unread count, refreshed every 60 s, in a vermilion-ink square; the tag's accessible name
+    says the count, and a polite live region announces changes;
+  - the four latest notices; opening one marks it read, closes the slip and goes to the version it
+    is about (`/documents/9?v=5`);
+  - a notice about a document you were removed from, or one that was deleted, leads nowhere;
+  - "Mark all read" (disabled at zero) and a ruled "See all notifications" foot. Only the list
+    scrolls.
+- **`/notifications`** (`pages/Notifications.tsx`): every notice, newest first, through
+  `useInfiniteQuery` with "Show earlier notifications". All and Unread are Radix Tabs kept in the
+  address (`?show=unread`); there is "Mark read" on each notice and "Mark all read" on the band.
+- **`/account`** (`pages/Account.tsx`):
+  - **You:** name, email and member since.
+  - **Your data:** "Download your data" (`api/account.ts` saves the response under the name the API
+    gives in `Content-Disposition`).
+  - **Delete your account:** last, behind the dashed withdrawn rule. It states the consequences,
+    then asks for the password.
+    - An empty field says "Enter your password to confirm."
+    - A 403 puts the API's message on the field.
+    - 409 and 429 are written as a form alert; the 409 links the documents to hand over.
+    - Success clears every cached query, records no session and returns to `/`.
+    - A demo account reads that its workspace deletes itself, with no form.
+- **The 404** (`pages/NotFound.tsx`): the band with the wordmark and "No such page.", the address
+  shown in the withdrawn line form, "Go to the start", and "Your documents" when signed in.
+- **Routes:** `/notifications` and `/account` load lazily (3 KB and 6 KB of JS). The `Placeholder`
+  stand-in is deleted.
+- **`ErrorNote`** moved from the workspace's `ReadPanel.tsx` to `components/ErrorNote.tsx`, so
+  other pages don't pull workspace code into their chunks. `ReadPanel.tsx` re-exports it.
+
+**Tests first:** `src/pages/f8.test.tsx` failed before the pages existed (10 tests; an 11th, on
+where a notice leads, came from the breaks below). It covers:
+- the inbox count, its list and opening a notice;
+- mark all read and See all;
+- the page and its Unread filter, and mark read one and all;
+- where a notice leads;
+- the download's file name;
+- deletion's empty, 403, 409 and 429 cases and success;
+- the demo account;
+- the 404, signed out and signed in.
+
+`routes.test.tsx` now expects the new 404 heading.
+
+**impeccable steps:**
+- The brief and the owner's answers.
+- Captures with Playwright at 1440 and 390, from a fresh demo session and a newly registered member
+  (two of the demo's notices were marked read so the read state shows). My first look fixed:
+  - "See all" hidden under a scrolling slip;
+  - a doubled rule over the dashed one;
+  - list markers lost to the reset;
+  - the 404's link without its underline.
+- **`detect --json`:** `[]`, run once.
+- **Finish review:**
+  - Round 1, fix. Six items:
+    - the account band needs the name as a state label;
+    - the 404's title belongs on the band;
+    - read notices in sumi-soft;
+    - one primary per view ("Download your data" became a large tag);
+    - whole notices in the inbox (four, with a ruled foot);
+    - two-line notices on phones ("Mark read" on the time's row).
+
+    The rule for a label on the band moved from the workspace's stylesheet to `app.css`, so both
+    bands share it. The reviewer's ceiling note (a richer turned-corner mark) was answered: the
+    palette uses the same mark, so they are one device.
+  - Round 2, fix: one regression. The 40px "Mark read" target pushed the time away from its words on
+    unread rows; a negative block margin keeps the target and the rhythm.
+  - Round 3, ship.
+- **`DESIGN.md`:** "Notices" and "The Account Page and the 404" added by hand. The primary-button
+  rule names the new primaries and the large tag beside them.
+
+**Deliberate breaks** (throwaway copies, real files hashed before and after):
+- Backend: "the export not named as an Inkstep file", **1 of 1 caught**.
+- Frontend: 19 F8 breaks plus the 82 before, **101 of 101 caught**. The F8 breaks:
+  - the Unread filter not sent; the Unread tab not filtering;
+  - a notice not leading to its version; a removed document's notice linking to it;
+  - marking read not refreshing the count; opening a notice in the inbox not marking it read;
+  - the trigger not naming the count; the inbox fetching a whole page;
+  - Mark all read enabled at zero, in the inbox and on the page;
+  - unread shown by style alone;
+  - the export not saved under the API's name;
+  - an empty password sent; a wrong password not on the field; a deleted account still signed in;
+  - the 409 not listing documents; a demo account offered a password form;
+  - the 404 offering documents when signed out; the 404 not showing the address.
+
+  The first run caught 17 of 19. Two survived because my tests had gaps:
+  - The fixture's link-less notice had no `document_id`, so the removed/deleted rule was never
+    reached. A new test checks `noticeHref` directly.
+  - Nothing checked the inbox's "Mark all read" after everything was read. An assertion was added.
+
+  Both are caught now.
+
+**My own slips, caught before commit:**
+- The Unread tab's accessible name includes its count ("Unread 2"). My test asked for exactly
+  "Unread"; it now matches the name's start, and the count stays audible.
+- My first `pytest -q` read showed no summary line, because the project's `addopts` already sets
+  `-q`. I reran both suites without it to read the counts below.
+
+**Known, not new:** for a member who isn't in a demo workspace, `GET /demo/workspaces/current`
+answers 404 and the browser logs it. The account menu has made this call since F6; the account page
+shares its cached answer.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov`: 507 passed, 1 skipped; coverage 98%.
+- Postgres suite: 508 passed.
+- `python scripts/floor_guard.py --base origin/main`: clean.
+- `npm run typecheck`, `npm run lint`: clean. `vitest run`: 91 passed (13 files). `npm run build`:
+  clean. `npm audit --omit=dev`: 0 vulnerabilities.
+- **Live**, against the rebuilt API container: the inbox, the page, the account page (demo and
+  member) and the 404 at 1440 and 390. No console errors except the known 404 above.
+
+**Docs followed:**
+- Radix Popover: https://www.radix-ui.com/primitives/docs/components/popover
+- Radix Tabs: https://www.radix-ui.com/primitives/docs/components/tabs
+- TanStack Query infinite queries: https://tanstack.com/query/v5/docs/framework/react/guides/infinite-queries
+- React Router lazy routes: https://reactrouter.com/start/data/route-object#lazy
+- `Content-Disposition`: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Disposition
+- `URL.createObjectURL`: https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL_static
