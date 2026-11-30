@@ -2183,3 +2183,97 @@ shares its cached answer.
 - React Router lazy routes: https://reactrouter.com/start/data/route-object#lazy
 - `Content-Disposition`: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Disposition
 - `URL.createObjectURL`: https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL_static
+
+## 039 — 2026-11-30 — Phase 9 F10: frontend tests, and a focus bug they found
+
+**What F10 asked for** (`docs/specs/phase-9-frontend-build.md`), and what was already there:
+- **The API client and its error handling:** covered by `api/client.test.ts` (8 tests). The gap was
+  the export, which `api/account.ts` fetches outside `api()`. It got `api/account.test.ts` (6):
+  - the file name;
+  - freeing the object URL;
+  - the API's message and reference;
+  - a non-JSON failure;
+  - a network failure;
+  - the DELETE body with the CSRF header.
+- **The auth guard and the CSRF header:** covered, except the guard's failed session check. A new
+  test checks the alert, its reference, that it neither admits nor redirects, and Try again.
+- **The comparison view:** only tested through the whole page. `ComparePanel.test.tsx` (9) covers:
+  - the request's `context`;
+  - the caption and headers;
+  - segments inside a changed line;
+  - whole inserted and removed lines;
+  - the skip control and spacing-only rows;
+  - the counts with singulars;
+  - the approximate notice;
+  - the labelled selects;
+  - a failure with a retry.
+- **The version margin:** `VersionColumn.test.tsx` (6) covers `lineForm`, the three line forms in
+  words, `aria-current` on the version read only, the keyboard (Tab order, Enter opens), and the
+  compare toggles (named, pressed, keyboard, none on a withdrawn version).
+- **The share dialog:** `ShareDialog.test.tsx` (7) covers:
+  - the modal's name and description, with the page hidden behind it;
+  - the focus trap (Tab and Shift+Tab stay inside) and focus return on Escape and on Close;
+  - every control's name;
+  - the role options and the viewer default;
+  - the field errors;
+  - the read-only view.
+
+**The bug the focus test found:** after Escape, focus went to `<body>` and not back to Share. I
+checked it in Chromium before treating it as real: Share, Rename and New document all left focus on
+`<body>`. Radix 1.3.1 returns focus through `context.triggerRef`, which only `Dialog.Trigger` fills,
+and every dialog here is opened by state from a plain button, a menu or ⌘K. Keyboard and
+screen-reader users lost their place (WCAG 2.4.3).
+- **Fix:** `lib/useReturnFocus.ts`. `onOpenAutoFocus` runs before Radix moves focus in, so it
+  records the opener; `onCloseAutoFocus` focuses it again, unless it has left the page (a withdrawn
+  version's button).
+- **Wired into:** the workspace's Share, Rename and Upload version (one `Sheet`), the Withdraw
+  confirmation, New document and the ⌘K palette.
+- **Tests:** `lib/useReturnFocus.test.tsx` (2), plus a focus-return test in each place
+  (`Documents.test.tsx` for New document and the palette, `DocumentPage.test.tsx` for Withdraw).
+- **Checked again in Chromium:** focus returns to Share, Rename and New document.
+
+**Coverage** (new dev dependency `@vitest/coverage-v8` ^5.1.2, approved by the owner; `npm audit`:
+0 vulnerabilities):
+- `npm run test:coverage` (`vitest run --coverage`). It reports text only and writes no files.
+- Configured in `vite.config.ts`: app code only, excluding tests, `schema.d.ts` and `main.tsx`.
+- **Measured:** 89.19% statements, 84.36% branches, 86.78% functions, 91.44% lines (124 tests). These
+  numbers are for F11's floor.
+- **Largest gap left:** the landing's pointer drag (`FoldColumn.tsx`), which reads
+  `getBoundingClientRect` and can't be measured in jsdom. Its keyboard and choosing paths are
+  already covered by F4's tests and breaks.
+
+**Deliberate breaks** (throwaway copy, real files hashed before and after):
+- **Before the new tests:** 16 breaks of code that already existed, run with the new test files
+  removed: **3 of 16 caught**. That measures what F10 added.
+- **With them:** 22 of the 23 new breaks were caught. That includes the seven focus breaks:
+  - the hook's `focus()`;
+  - its `preventDefault()`;
+  - its `isConnected` check;
+  - each of the four wirings.
+- **The survivor was an equivalent mutant, removed from the runner:** "removed line repeated on the
+  right" also drew a `delete` row's new text. The API never sends new text on a delete row
+  (`app/utils/diff.py:260`), so the mutant can't change behaviour.
+- **Full run, every phase:** **123 of 123 caught** (101 before F10, plus the 22 kept).
+
+**My own slips, caught before commit:**
+- Three comparison tests rendered the panel twice without unmounting the first. They passed, but a
+  query could have matched the stale copy, so each now calls `cleanup()` first.
+- Spreading DOM collections failed the typecheck (no `DOM.Iterable` in this project's `lib`); they
+  use `Array.from`.
+- The export tests swapped `URL.createObjectURL` on the real `URL` object, which
+  `unstubAllGlobals` doesn't undo. The originals are now put back after every test, and the spies
+  restored.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov`: 507 passed, 1 skipped; coverage 98%.
+- Postgres suite: 508 passed.
+- `python scripts/floor_guard.py --base origin/main`: clean.
+- `npm run typecheck`, `npm run lint`: clean. `vitest run`: 124 passed (18 files). `npm run build`:
+  clean. `npm audit --omit=dev`: 0 vulnerabilities.
+
+**Docs followed:**
+- Vitest coverage: https://vitest.dev/guide/coverage
+- Radix Dialog content focus events: https://www.radix-ui.com/primitives/docs/components/dialog#content
+- Testing Library user-event keyboard and tab: https://testing-library.com/docs/user-event/convenience#tab
+- WCAG 2.4.3 Focus Order: https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html

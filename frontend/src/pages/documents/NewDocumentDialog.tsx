@@ -9,6 +9,7 @@ import { createDocument, uploadDocument, type DocumentCreated } from '@/api/docu
 import { Field } from '@/components/Field'
 import { FileDrop } from '@/components/FileDrop'
 import { describeError } from '@/lib/errors'
+import { useReturnFocus } from '@/lib/useReturnFocus'
 
 // The API's own limit for pasted text (app/schemas/common.py).
 const MAX_CONTENT_CHARS = 2_000_000
@@ -19,6 +20,7 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 export function NewDocumentDialog({ open, onOpenChange }: Props) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const returnFocus = useReturnFocus()
 
   function created({ document_id }: DocumentCreated) {
     void queryClient.invalidateQueries({ queryKey: ['documents'] })
@@ -31,7 +33,7 @@ export function NewDocumentDialog({ open, onOpenChange }: Props) {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="sheet-dialog">
+        <Dialog.Content className="sheet-dialog" {...returnFocus}>
           <div className="sheet-dialog__head">
             <Dialog.Title className="sheet-dialog__title">New document</Dialog.Title>
             <Dialog.Close className="text-button" aria-label="Close">

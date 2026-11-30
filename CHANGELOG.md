@@ -91,6 +91,10 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
   returned instead.
 - The data export downloads as `inkstep-export-<user id>-<date>.json`, so it is recognizable among
   other downloads.
+- Closing a dialog (share, rename, upload, withdraw, new document, the ⌘K palette) gives focus back
+  to whatever opened it; before, focus fell to the page and keyboard users lost their place.
+- Frontend tests cover the version margin, the comparison and the share dialog on their own, and
+  `npm run test:coverage` measures coverage (`@vitest/coverage-v8`).
 - **CI:**
   - lint and a coverage floor (97.5%);
   - a PostgreSQL job that round-trips the migrations and runs the full suite;

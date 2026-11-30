@@ -369,6 +369,19 @@ test('an owner withdraws a version after confirming, and it stays on the record'
   expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/documents/9/versions/2')).toBe(true)
 })
 
+test('keeping a version closes the confirmation and gives focus back to its Withdraw button', async () => {
+  const { calls } = fakeApi()
+  const { user } = renderAt('/documents/9?v=2')
+  await within(await screen.findByRole('article')).findByText(TEXT_2)
+  const withdraw = screen.getByRole('button', { name: 'Withdraw version 2' })
+  await user.click(withdraw)
+  const dialog = await screen.findByRole('alertdialog', { name: 'Withdraw version 2?' })
+  await user.click(within(dialog).getByRole('button', { name: 'Keep it' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(document.activeElement).toBe(withdraw)
+  expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+})
+
 test('upload a file as a new version, with a note', async () => {
   const { calls } = fakeApi({ role: 'editor' })
   const { router, user } = renderAt()

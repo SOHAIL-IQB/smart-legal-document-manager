@@ -202,6 +202,15 @@ errors tied by `aria-describedby`. Rate-limit (429) and wrong-password messages 
 - the share dialog (focus trap, labels, role select).
 
 A new frontend behavior needs a test that fails without it (`AGENTS.md`).
+- **Done 2026-11-30 (LOG 039):**
+  - Focused tests for the version margin, the comparison and the share dialog, plus the guard's
+    failed check and the export's failures.
+  - The focus-trap test found a real bug: closing any dialog dropped focus to the page. It is
+    fixed for all six dialogs.
+  - Coverage, with `@vitest/coverage-v8` (approved): 89.19% statements, 84.36% branches, 86.78%
+    functions, 91.44% lines.
+  - Deliberate breaks: 123 of 123 frontend. Before the new tests, 13 of the 16 breaks of existing
+    code survived.
 
 **F11. CI and constraints** (CI change: **needs your approval**)
 - A `frontend` job: `npm ci --ignore-scripts`, typecheck, lint, test, build.

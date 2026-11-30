@@ -323,6 +323,24 @@ test('⌘K or Ctrl+K opens the palette; arrows and Enter open a document', async
 
 // --- the header --------------------------------------------------------------------------------
 
+test('closing New document or the palette gives focus back to what opened it', async () => {
+  stubApi(() => undefined)
+  const { user } = renderAt()
+  const newDocument = (await screen.findAllByRole('button', { name: 'New document' }))[0]
+  await user.click(newDocument)
+  await screen.findByRole('dialog', { name: 'New document' })
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(newDocument)
+
+  const jump = screen.getByRole('button', { name: /Jump to/ })
+  await user.click(jump)
+  await screen.findByRole('dialog', { name: 'Jump to a document' })
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(jump)
+})
+
 test('the header: where you are, and Sign out', async () => {
   const calls = stubApi((url, init) =>
     url === '/api/auth/logout' && init.method === 'POST' ? new Response(null, { status: 204 }) : undefined,

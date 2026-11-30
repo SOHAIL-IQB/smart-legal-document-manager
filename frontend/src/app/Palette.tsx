@@ -5,16 +5,18 @@ import { useNavigate } from 'react-router'
 
 import { listDocuments } from '@/api/documents'
 import { useDebounced } from '@/lib/useDebounced'
+import { useReturnFocus } from '@/lib/useReturnFocus'
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
 /** ⌘K: type part of a title, move with the arrows, Enter opens it. A combobox over a listbox. */
 export function Palette({ open, onOpenChange }: Props) {
+  const returnFocus = useReturnFocus()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="palette" aria-describedby={undefined}>
+        <Dialog.Content className="palette" aria-describedby={undefined} {...returnFocus}>
           <Dialog.Title className="palette__title">Jump to a document</Dialog.Title>
           {open && <PaletteSearch onDone={() => onOpenChange(false)} />}
         </Dialog.Content>

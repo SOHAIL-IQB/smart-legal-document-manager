@@ -20,6 +20,7 @@ import {
 } from '@/api/document'
 import { Field } from '@/components/Field'
 import { FileDrop } from '@/components/FileDrop'
+import { useReturnFocus } from '@/lib/useReturnFocus'
 
 import { ErrorNote } from './ReadPanel'
 
@@ -43,11 +44,12 @@ function Sheet({ open, onOpenChange, title, description, children }: {
   description?: string
   children: ReactNode
 }) {
+  const returnFocus = useReturnFocus()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="sheet-dialog">
+        <Dialog.Content className="sheet-dialog" {...returnFocus}>
           <div className="sheet-dialog__head">
             <Dialog.Title className="sheet-dialog__title">{title}</Dialog.Title>
             <Dialog.Close className="text-button" aria-label="Close">
@@ -179,6 +181,7 @@ export function WithdrawDialog({ documentId, version, open, onOpenChange }: {
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const returnFocus = useReturnFocus()
   const refresh = useRefresh(documentId)
   const withdraw = useMutation({
     mutationFn: () => withdrawVersion(documentId, version),
@@ -193,7 +196,7 @@ export function WithdrawDialog({ documentId, version, open, onOpenChange }: {
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="overlay" />
-        <AlertDialog.Content className="sheet-dialog">
+        <AlertDialog.Content className="sheet-dialog" {...returnFocus}>
           <AlertDialog.Title className="sheet-dialog__title">Withdraw version {version}?</AlertDialog.Title>
           <AlertDialog.Description className="sheet-dialog__description">
             It stays in the history and the activity log, marked withdrawn, but its text can no longer be
