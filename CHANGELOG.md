@@ -99,7 +99,15 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
   - lint and a coverage floor (97.5%);
   - a PostgreSQL job that round-trips the migrations and runs the full suite;
   - a dependency audit (pip-audit), a secret scan (gitleaks) and the floor guard;
-  - Dependabot (B16).
+  - Dependabot (B16);
+  - a frontend job: install from the lockfile without install scripts, typecheck, lint, tests with
+    coverage floors, build, and a JavaScript bundle budget (`scripts/bundle_budget.py`).
+- **The quality bar covers the frontend** (`CONSTRAINTS.md`):
+  - coverage floors and bundle budgets are kept in `frontend/quality.json`;
+  - `tests/test_constraints_sync.py` fails if CI or that file enforces a different number than
+    `CONSTRAINTS.md` states (the backend's `--cov-fail-under` included);
+  - the floor guard also treats `*.test.*` and `*.spec.*` files as tests, and flags `.only`,
+    `skipIf`, `todo`, `@ts-expect-error`, `@ts-nocheck` and coverage-ignore comments.
 
 ### Changed
 

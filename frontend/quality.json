@@ -1,0 +1,12 @@
+{
+  "coverage": {
+    "statements": 88.5,
+    "branches": 83.5,
+    "functions": 86,
+    "lines": 90.5
+  },
+  "bundle_gzip_kb": {
+    "initial": 133,
+    "total": 232
+  }
+}

@@ -2277,3 +2277,107 @@ screen-reader users lost their place (WCAG 2.4.3).
 - Radix Dialog content focus events: https://www.radix-ui.com/primitives/docs/components/dialog#content
 - Testing Library user-event keyboard and tab: https://testing-library.com/docs/user-event/convenience#tab
 - WCAG 2.4.3 Focus Order: https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html
+
+## 040 — 2026-11-30 — Phase 9 F11: the frontend in CI and in CONSTRAINTS.md
+
+**Approval:** the owner said "Start F11" after being told it changes CI. No new dependency: the
+budget check is Python standard library, and the CI steps use the same `actions/*` versions as the
+other jobs.
+
+**The CI job** (`.github/workflows/ci.yml`, `frontend`):
+1. `npm ci --ignore-scripts`: the lockfile only, no install scripts.
+2. `npm run typecheck`, `npm run lint`.
+3. `npm run test:coverage`: fails below the coverage floors.
+4. `npm run build`.
+5. `python scripts/bundle_budget.py`.
+
+Node comes from `frontend/.nvmrc`, cached on the lockfile. Before writing the job I ran it from a
+clean copy of the tracked files: install, typecheck, lint, 124 tests, build and budget all passed,
+so nothing needs an install script.
+
+**The numbers, in one place:** `frontend/quality.json`.
+- **Coverage floors:** statements 88.5, branches 83.5, functions 86, lines 90.5. That is the measure
+  of LOG 039 (89.19 / 84.36 / 86.78 / 91.44) less the backend's 0.5-point tolerance, rounded down to
+  the half point. `vite.config.ts` reads them as Vitest's `coverage.thresholds`.
+- **Bundle budget** (gzip level 9, kB of 1,000 bytes):
+  - initial JavaScript at most 133 kB: measured 126.6, the entry script and its preloads as
+    `dist/index.html` lists them;
+  - all JavaScript at most 232 kB: measured 221.0, lazy routes included.
+
+  About 5% headroom on each.
+
+**`scripts/bundle_budget.py`:** exits 0 within budget, 1 over, 2 when it can't run (no build, no
+entry script, no budget), like the floor guard. `tests/test_bundle_budget.py` (7) builds small
+`dist` folders of random bytes, so the gzip sizes are predictable. It covers:
+- the entry and its preload counted, a lazy chunk not;
+- the total;
+- that sizes are gzipped;
+- each "can't run" case.
+
+It calls `main()` directly, not as a subprocess, so it needs no `noqa` and no exception row.
+
+**Keeping the stated and the enforced numbers equal:** the floor guard watches `CONSTRAINTS.md`.
+The numbers that actually gate CI live elsewhere: `--cov-fail-under=97.5` in `ci.yml` (already
+true for the backend) and now `quality.json`. Lowering one of those wouldn't have been seen.
+`tests/test_constraints_sync.py` reads each row's numbers with the guard's own parser
+(`rule_key`, `thresholds`). It fails unless:
+- the backend floor in CI equals the "Coverage" row;
+- `quality.json`'s floors and budgets equal the "Coverage (frontend)" and "Bundle (frontend)" rows;
+- Vitest takes its thresholds from that file;
+- CI runs `test:coverage` and the budget.
+
+**`CONSTRAINTS.md`:**
+- New rows: Lint (frontend), Tests (frontend), Coverage (frontend), Bundle (frontend), In step.
+- The two floor lines name the frontend's suppressions and focused tests.
+- "Last reviewed" is now 2026-11-30.
+- Each new number has "at least" or "at most" right before it, so the guard can judge a change by
+  its direction.
+
+**The floor guard, test-first** (`tests/test_floor_guard.py`, 13 new cases failed before the change):
+- Frontend test files count as tests (`*.test.*` and `*.spec.*`, `ts`, `tsx`, `js`, `mjs`, `cjs`),
+  so deleting one or removing its `expect(` lines is flagged.
+- New skips: `.only(` (it silently drops every other test), `.skipIf(`, `.todo(`, `xtest(`,
+  `xdescribe(`.
+- New suppressions: `@ts-expect-error`, `@ts-nocheck`, and `v8`, `istanbul` or `c8 ignore`.
+- A test whose name merely contains "only" is not flagged.
+
+**`AGENTS.md`:** the commands table lists the frontend checks and the budget, and "Always" includes
+them.
+
+**Deliberate breaks** (throwaway repository copy, real files hashed before and after): **13 of 13
+caught.**
+- **Guard:** misses `.only`, `skipIf` and `todo`; misses TS and coverage suppressions; frontend tests
+  not treated as tests.
+- **Budget:** preloads left out; never failing; a page with no entry script passing; sizes not
+  gzipped.
+- **Sync:** a floor lowered in `quality.json`; a budget raised there; Vitest's thresholds removed;
+  the backend floor lowered in CI only; CI no longer running the budget; CI running plain tests
+  without the floors.
+
+The first run applied 11 of 13. Two break patterns of mine were escaped wrong and never applied;
+rebuilt from the guard's real lines, both are caught.
+
+**End-to-end** (copies and a clone; the real `quality.json` hash checked unchanged):
+- Vitest with a 95% statements floor exits 1: "Coverage for statements (89.19%) does not meet
+  global threshold (95%)".
+- The real build against a 120 kB initial budget exits 1.
+- Lowering "statements at least 88.5%" to 80% in a clone's `CONSTRAINTS.md` gives exactly one
+  `[threshold-loosened]`; raising it to 89% is clean.
+
+  My first try at this also copied `floor_guard.py` into the clone's root by mistake, and the guard
+  rightly flagged that stray file. The clean rerun is the one recorded.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov --cov-fail-under=97.5`: 532 passed, 1 skipped; coverage 98.36%.
+- Postgres suite: 533 passed.
+- `python scripts/floor_guard.py --base origin/main`: clean.
+- `npm run typecheck`, `npm run lint`: clean. `npm run test:coverage`: 124 passed, every floor met.
+  `npm run build`: clean. `npm audit --omit=dev`: 0 vulnerabilities.
+- `python scripts/bundle_budget.py`: 126.6 of 133 kB, and 221.0 of 232 kB.
+
+**Docs followed:**
+- Vitest coverage thresholds: https://vitest.dev/config/coverage#coverage-thresholds
+- actions/setup-node (`node-version-file`, npm cache): https://github.com/actions/setup-node#readme
+- `npm ci`: https://docs.npmjs.com/cli/commands/npm-ci
+- Vite `modulepreload` for the initial load: https://vite.dev/guide/features#preload-directives-generation

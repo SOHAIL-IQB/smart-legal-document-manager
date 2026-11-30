@@ -219,6 +219,14 @@ A new frontend behavior needs a test that fails without it (`AGENTS.md`).
   - tests pass;
   - coverage floor measured after F10 (ratchet);
   - a JavaScript bundle budget measured after F4–F8.
+- **Done 2026-11-30 (LOG 040):** the owner approved the CI change ("Start F11").
+  - The `frontend` job runs typecheck, lint, tests with coverage floors (88.5 / 83.5 / 86 / 90.5),
+    build and the bundle budget (initial at most 133 kB gzip, all at most 232 kB). The job was first
+    dry-run from a clean `npm ci --ignore-scripts`.
+  - The floors and budgets live in `frontend/quality.json`. A sync test keeps them, and the
+    backend's CI floor, equal to `CONSTRAINTS.md`.
+  - The floor guard now reads frontend tests and suppressions.
+  - Deliberate breaks: 13 of 13, plus three end-to-end checks.
 
 **F12. Docker Compose**
 - A `frontend` service: the built files served by nginx, which proxies `/api` to the API, so

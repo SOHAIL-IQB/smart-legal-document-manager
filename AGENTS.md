@@ -28,6 +28,8 @@ Read this file first, then `CONSTRAINTS.md`. Do not weaken `CONSTRAINTS.md` to m
 | Tests (SQLite) | `pytest --cov` |
 | Tests (Postgres) | `TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5434/sldm_test pytest` |
 | Floor guard | `python scripts/floor_guard.py --base origin/main` |
+| Frontend | `cd frontend && npm run typecheck && npm run lint && npm run test:coverage && npm run build` |
+| Bundle budget | `python scripts/bundle_budget.py` (after the frontend build) |
 
 ## Layout
 
@@ -53,8 +55,9 @@ Read this file first, then `CONSTRAINTS.md`. Do not weaken `CONSTRAINTS.md` to m
 
 ## Boundaries
 
-- Always: run lint, both test suites and the floor guard before committing; append a numbered entry
-  to `LOG.md` with the commands run and the results seen.
+- Always: run lint, both test suites, the frontend checks, the bundle budget and the floor guard
+  before committing; append a numbered entry to `LOG.md` with the commands run and the results
+  seen.
 - Ask first: database schema changes outside an approved spec, new dependencies, CI changes, anything
   that rewrites git history.
 - Never: commit secrets or `.env`; skip, delete or weaken tests; add suppressions without a tracked

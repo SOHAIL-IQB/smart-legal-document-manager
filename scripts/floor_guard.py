@@ -93,12 +93,15 @@ def collect_diff(base: str) -> tuple[list[Line], list[Line], list[str]]:
 SUPPRESSIONS = re.compile(
     r"#\s*noqa|#\s*type:\s*ignore|pragma:\s*no\s*cover|#\s*nosec|nosemgrep|gitleaks:allow"
     r"|ruff:\s*noqa|pylint:\s*disable|@ts-ignore|eslint-disable"
+    r"|@ts-expect-error|@ts-nocheck|\b(?:v8|istanbul|c8)\s+ignore"
 )
 # 4. Unfinished work.
 STUBS = re.compile(r"raise\s+NotImplementedError|except[^:\n]*:\s*pass\b|\bTODO\b|\bFIXME\b")
 # 2. A test made easier.
 SKIPS = re.compile(
     r"@pytest\.mark\.(skip|xfail)\b|pytest\.(skip|xfail)\(|@unittest\.skip|\.skip\(|\bxit\("
+    # Vitest/Jest: .only runs one test and silently drops the rest; skipIf and todo don't run it.
+    r"|\.only\(|\.skipIf\(|\.todo\(|\bxtest\(|\bxdescribe\("
 )
 ASSERTION = re.compile(r"\bassert\b|pytest\.raises|\bexpect\(")
 EXCEPTION_ROW = re.compile(r"^\|\s*(W|E)\d+\s*\|")
@@ -124,7 +127,9 @@ def is_code(path: str) -> bool:
 
 
 def is_test(path: str) -> bool:
-    return bool(re.search(r"(^|/)test_[^/]*\.py$|_test\.py$|(^|/)conftest\.py$", path))
+    python = r"(^|/)test_[^/]*\.py$|_test\.py$|(^|/)conftest\.py$"
+    frontend = r"\.(test|spec)\.[cm]?[jt]sx?$"  # Vitest's default include pattern
+    return bool(re.search(f"{python}|{frontend}", path))
 
 
 def is_constraints(path: str) -> bool:

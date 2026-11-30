@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -7,6 +8,12 @@ import { defineConfig } from 'vite'
 
 // Vite: https://vite.dev/config/ · Tailwind CSS v4: https://tailwindcss.com/docs/installation/using-vite
 // shadcn alias: https://ui.shadcn.com/docs/installation/vite
+
+// The quality bar's numbers (CONSTRAINTS.md), kept in one file that CI's bundle budget also reads.
+const quality = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'quality.json'), 'utf8')) as {
+  coverage: { statements: number; branches: number; functions: number; lines: number }
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -31,6 +38,8 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/api/schema.d.ts', 'src/main.tsx', 'src/vite-env.d.ts'],
       reporter: ['text-summary', 'text'],
+      // https://vitest.dev/config/coverage#coverage-thresholds: the run fails below any of them.
+      thresholds: quality.coverage,
     },
   },
 })

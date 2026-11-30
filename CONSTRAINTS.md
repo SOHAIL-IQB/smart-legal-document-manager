@@ -1,14 +1,16 @@
 # Constraints
 
-Last reviewed: 2026-11-23 by the owner (approved with the Phase 7 spec, `docs/specs/phase-7-hardening.md`).
+Last reviewed: 2026-11-30 by the owner (the backend rows approved with the Phase 7 spec,
+`docs/specs/phase-7-hardening.md`; the frontend rows with Phase 9 F11,
+`docs/specs/phase-9-frontend-build.md`).
 
 This is the project's quality bar. Every rule names the command that checks it. Do not weaken this
 file to make a change pass: `scripts/floor_guard.py` reports any loosened or removed rule.
 
 ## Floor (always enforced)
 
-- Suppressions: no new suppression comments (`# noqa`, `# type: ignore`, `pragma: no cover`, `# nosec`) outside a tracked exception
-- Tests: no skipped, xfailed or deleted tests, and no assertions removed from tests that remain
+- Suppressions: no new suppression comments (`# noqa`, `# type: ignore`, `pragma: no cover`, `# nosec`; in the frontend `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` and `v8`/`istanbul`/`c8 ignore`) outside a tracked exception
+- Tests: no skipped, xfailed, focused (`.only`) or deleted tests, Python or frontend (`*.test.*`, `*.spec.*`), and no assertions removed from tests that remain
 - Stubs: no unimplemented stubs, swallowed exceptions (`except ...: pass`) or TODO/FIXME left in code
 - Secrets: no secrets in source
 - This file: no rule or threshold weakened or removed
@@ -27,6 +29,11 @@ Checked by `python scripts/floor_guard.py --base origin/main` (exit 0 clean, 1 v
 | Dependencies (external) | No known vulnerability at any severity in pinned runtime dependencies | `pip-audit -r requirements.txt` | CI |
 | Secrets (external) | No secrets found | `gitleaks` (redacted output) | CI |
 | Floor | No floor violation in the pushed commits | `python scripts/floor_guard.py --base <previous commit>` | CI |
+| Lint (frontend) | Zero ESLint errors; TypeScript compiles with no errors | `npm run lint && npm run typecheck` | before commit, CI |
+| Tests (frontend) | All pass | `npm test` | before commit, CI |
+| Coverage (frontend) | statements at least 88.5%, branches at least 83.5%, functions at least 86%, lines at least 90.5% (measured 89.19%, 84.36%, 86.78%, 91.44% on 2026-11-30; 0.5% ratchet tolerance) | `npm run test:coverage` (floors from `frontend/quality.json`) | CI |
+| Bundle (frontend) | initial JavaScript at most 133 kB gzip, all JavaScript at most 232 kB gzip (measured 126.6 kB and 221.0 kB on 2026-11-30; about 5% headroom) | `npm run build && python scripts/bundle_budget.py` | CI |
+| In step | Every number above is the one CI and `frontend/quality.json` enforce | `pytest tests/test_constraints_sync.py` | before commit, CI |
 
 At least two checks are external (pip-audit, gitleaks): they judge the code against outside data,
 not against tests written in this repo.

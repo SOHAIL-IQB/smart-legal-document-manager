@@ -86,6 +86,47 @@ jobs:
           TEST_DATABASE_URL: ${{ env.PG_URL }}
         run: pytest
 
+  frontend:
+    # The React app (CONSTRAINTS.md, frontend rows). Its numbers live in frontend/quality.json.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up Python (for the bundle budget check)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (from the lockfile, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck and lint
+        run: |
+          npm run typecheck
+          npm run lint
+
+      - name: Test, failing below the coverage floors
+        run: npm run test:coverage
+
+      - name: Build
+        run: npm run build
+
+      - name: Bundle budget
+        working-directory: .
+        run: python scripts/bundle_budget.py
+
   security:
     # External checks (CONSTRAINTS.md): they judge the code against outside data, not our own tests.
     runs-on: ubuntu-latest

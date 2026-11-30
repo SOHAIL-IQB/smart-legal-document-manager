@@ -239,3 +239,66 @@ def test_a_suppression_citing_an_unknown_exception_fails(repo):
     result = guard(repo)
     assert result.returncode == 1
     assert "[silenced-checker]" in result.stderr
+
+
+# --- the frontend (Phase 9 F11): its tests and suppressions count the same as Python's ----------
+
+BASE_TS_TEST = """import { expect, test } from 'vitest'
+
+test('adds', () => {
+  expect(1 + 2).toBe(3)
+  expect(0 + 0).toBe(0)
+})
+"""
+
+
+@pytest.fixture()
+def ts_repo(repo):
+    (repo / "web").mkdir()
+    (repo / "web" / "sum.ts").write_text("export const add = (a: number, b: number) => a + b\n")
+    (repo / "web" / "sum.test.ts").write_text(BASE_TS_TEST)
+    run(["git", "add", "."], repo)
+    run(["git", "commit", "-q", "-m", "frontend"], repo)
+    return repo
+
+
+@pytest.mark.parametrize(
+    ("change", "rule"),
+    [
+        (("web/sum.test.ts", "test('adds'", "test.skip('adds'"), "test-made-easier"),
+        (("web/sum.test.ts", "test('adds'", "test.only('adds'"), "test-made-easier"),
+        (("web/sum.test.ts", "test('adds'", "test.skipIf(true)('adds'"), "test-made-easier"),
+        (("web/sum.test.ts", "test('adds'", "describe.only('adds'"), "test-made-easier"),
+        (("web/sum.test.ts", "test('adds'", "test.todo('adds'"), "test-made-easier"),
+        (("web/sum.test.ts", "  expect(0 + 0).toBe(0)\n", ""), "assertion-removed"),
+        (("web/sum.ts", "export const", "// @ts-expect-error\nexport const"), "silenced-checker"),
+        (("web/sum.ts", "export const", "// @ts-nocheck\nexport const"), "silenced-checker"),
+        (("web/sum.ts", "export const", "/* v8 ignore next */\nexport const"), "silenced-checker"),
+        (
+            ("web/sum.ts", "export const", "/* istanbul ignore next */\nexport const"),
+            "silenced-checker",
+        ),
+        (("web/sum.ts", "export const", "/* c8 ignore next */\nexport const"), "silenced-checker"),
+    ],
+)
+def test_lowering_the_frontend_bar_fails(ts_repo, change, rule):
+    edit(ts_repo, *change)
+    result = guard(ts_repo)
+    assert result.returncode == 1
+    assert f"[{rule}]" in result.stderr
+
+
+@pytest.mark.parametrize("name", ["sum.test.ts", "sum.spec.tsx", "sum.test.mjs"])
+def test_deleting_a_frontend_test_file_fails(ts_repo, name):
+    (ts_repo / "web" / "sum.test.ts").rename(ts_repo / "web" / name)
+    run(["git", "add", "-A"], ts_repo)
+    run(["git", "commit", "-q", "-m", "rename"], ts_repo)
+    (ts_repo / "web" / name).unlink()
+    result = guard(ts_repo)
+    assert result.returncode == 1
+    assert "[test-deleted]" in result.stderr
+
+
+def test_a_test_named_only_in_words_is_not_flagged(ts_repo):
+    edit(ts_repo, "web/sum.test.ts", "test('adds'", "test('adds only positive numbers'")
+    assert guard(ts_repo).returncode == 0
