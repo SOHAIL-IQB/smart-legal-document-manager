@@ -233,6 +233,17 @@ A new frontend behavior needs a test that fails without it (`AGENTS.md`).
   production is same-origin too.
 - `docker compose up --build` gives the whole product on one URL.
 - The README's Quick start is updated and run on a clean clone.
+- **Done 2026-11-30 (LOG 041):**
+  - nginx (`nginxinc/nginx-unprivileged:1.30-alpine`, non-root) serves the build and forwards
+    `/api`.
+  - nginx has a fixed address, and the API trusts `X-Forwarded-For` from it alone (proved with the
+    demo rate limit).
+  - Oversized bodies get the API's error shape.
+  - CSP is `script-src 'self'`; styles need `'unsafe-inline'` for two libraries, shown by testing
+    without it.
+  - The clean-clone Quick start ran on a fresh volume, and a browser walk through it showed no
+    console errors or CSP violations.
+  - Deliberate breaks: 1 of 1 frontend, 3 of 3 live nginx.
 
 ## Dependencies to approve (exact versions pinned at scaffold)
 

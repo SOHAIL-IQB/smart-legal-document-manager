@@ -26,8 +26,30 @@ services:
       ENVIRONMENT: development
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/smart_legal_document_manager
       CORS_ORIGINS: '["http://localhost:5173"]'
+      # Trust X-Forwarded-For from nginx only (its fixed address below), so rate limits see each
+      # visitor's own address. Not the whole network: the host reaches port 8000 through it.
+      FORWARDED_ALLOW_IPS: 10.212.84.10
     ports:
       - "8000:8000"
+
+  frontend:
+    # The app on one origin: nginx serves the built files and forwards /api to the API.
+    build: ./frontend
+    container_name: smart-legal-document-manager-frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:8080"
+    networks:
+      default:
+        ipv4_address: 10.212.84.10
+
+networks:
+  default:
+    ipam:
+      config:
+        # A fixed range so nginx can have a fixed address. Change both if it clashes locally.
+        - subnet: 10.212.84.0/24
 
 volumes:
   postgres_data:

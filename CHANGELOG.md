@@ -84,6 +84,12 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
     password, the consequences stated first and, when you are the last owner of shared documents,
     those documents linked. Demo accounts are told their workspace deletes itself.
   - A page for unknown addresses, with the ways back.
+  - `docker compose up --build` serves the whole product at <http://localhost:8080>:
+    - nginx (non-root) serves the built app with its own security headers and CSP;
+    - it forwards `/api` on the same origin;
+    - the API trusts its `X-Forwarded-For` and no one else's.
+  - Opening a lazily loaded page directly announces "Loading…" to screen readers while its code
+    arrives, instead of rendering nothing with a console warning.
 
 ### Changed (Phase 9)
 

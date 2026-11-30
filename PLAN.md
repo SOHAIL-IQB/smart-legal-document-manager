@@ -4,7 +4,7 @@
 > `LOG.md` records **what actually happened**. Every claim in LOG.md must point to evidence
 > (a command run, a test result, a file path). If PLAN and code disagree, stop and reconcile.
 
-> **Resume point (2026-11-30):** Phase 8 (design direction) done and approved: product named Inkstep, visual world the Folding Sequence. **Phase 9 Slice A done (F0–F3) and `GET /auth/session`; Slice B done (F4–F9; finish reviews: ship); Slice C F10 and F11 done (frontend tests; the CI frontend job with coverage floors and a bundle budget, in CONSTRAINTS.md); next: F12 Docker Compose with nginx serving the built frontend.** Details: LOG.md entries 019–040; `docs/specs/phase-9-frontend-build.md`.
+> **Resume point (2026-11-30):** Phase 8 (design direction) done and approved: product named Inkstep, visual world the Folding Sequence. **Phase 9 Slice A done (F0–F3) and `GET /auth/session`; Slice B done (F4–F9; finish reviews: ship); Slice C done (F10 tests, F11 CI and constraints, F12 the whole product on one URL with `docker compose up --build`); next: the checkpoint after Slice C, where the owner reviews the built frontend at http://localhost:8080 before Phase 10.** Details: LOG.md entries 019–041; `docs/specs/phase-9-frontend-build.md`.
 
 Status legend: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]` blocked
 

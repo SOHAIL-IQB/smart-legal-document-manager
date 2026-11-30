@@ -2381,3 +2381,120 @@ rebuilt from the guard's real lines, both are caught.
 - actions/setup-node (`node-version-file`, npm cache): https://github.com/actions/setup-node#readme
 - `npm ci`: https://docs.npmjs.com/cli/commands/npm-ci
 - Vite `modulepreload` for the initial load: https://vite.dev/guide/features#preload-directives-generation
+
+## 041 — 2026-11-30 — Phase 9 F12: the whole product on one URL
+
+**What was built:**
+- **`frontend/Dockerfile`:** two stages.
+  - `node:26-alpine` (Node 26.13.1, matching `.nvmrc`) builds from the lockfile with
+    `npm ci --ignore-scripts`, as CI does.
+  - `nginxinc/nginx-unprivileged:1.30-alpine` (nginx 1.30.6, NGINX's own image) serves the build as
+    a non-root user on 8080. `docker exec … id` gave uid 101 (nginx).
+- **`frontend/nginx/default.conf`:**
+  - `/api/` goes to `api:8000`, with `X-Forwarded-For` set to the client's address (not extended),
+    and `client_max_body_size 11m`.
+  - `/assets/` is cached for a year (`immutable`, hashed names) and gives 404 when missing.
+  - Every other path falls back to `index.html`, revalidated (`no-cache`); the router shows its own
+    404.
+  - `server_tokens off`; gzip for CSS, JS, SVG and JSON.
+- **`frontend/nginx/security-headers.conf`:** the API's set of OWASP headers, plus a CSP for the
+  app:
+  - `script-src 'self'`, `img-src 'self' data:` (the paper grain), `object-src 'none'`,
+    `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`;
+  - included per location, because nginx drops server-level `add_header` in any location that adds
+    its own;
+  - `/api` adds none, so API responses carry exactly one CSP (checked: one).
+- **`docker-compose.yml`:**
+  - the `frontend` service on 8080;
+  - a fixed network (`10.212.84.0/24`) so nginx can have a fixed address (`.10`);
+  - the API's `FORWARDED_ALLOW_IPS` set to that address alone. Not the whole network: the host
+    reaches port 8000 through the network's gateway, which is inside it.
+- **README:**
+  - the Quick start is one command, and the app is at <http://localhost:8080>;
+  - the intro, the architecture sketch, the layout, the commands (frontend dev server, checks,
+    budget) and the four CI jobs are updated;
+  - deploy notes for the frontend container, the fixed address and HTTPS.
+
+**Checked against the running stack** (through port 8080 unless said):
+- `/` and `/documents/9` give 200 `text/html` with the CSP and headers, and `Server: nginx` with no
+  version.
+- An asset gives `immutable` and gzip; a missing asset gives 404.
+- `/api/health/ready` gives the API's own headers and `no-store`.
+- `/metrics` is not reachable: that path is the app's page.
+- A demo workspace through 8080 sets the session cookie; `/api/auth/session` returns the user; a
+  write without the CSRF header gets 403.
+- **Client addresses**, proved with the demo limit (5 per address per hour), since the access log
+  doesn't record addresses:
+  - from the host through nginx, each request forging a different `X-Forwarded-For`: 201 four
+    times, then 429;
+  - a forged header sent straight to 8000: 429 too;
+  - another container through nginx: 201, so the API counts each visitor's own address, not
+    nginx's.
+
+  The check used curl's official image, `curlimages/curl:8.17.0`. The API was restarted after, to
+  clear the limiter.
+- **Body size:** a 10.5 MB upload gets the API's own `413 payload_too_large` JSON.
+- **Found and fixed:** a 12.5 MB upload got nginx's HTML 413 page, which the app could only show as
+  "HTTP 413". An `error_page 413` now answers in the API's error shape with the same words.
+- **The CSP in Chromium** (`walk.mjs`):
+  - the path: landing → demo from the corner → documents → a document → Compare → notifications →
+    account (download and toast) → the 404;
+  - no console errors and no CSP violations; the toast is styled (`position: fixed`), and the
+    download is named `inkstep-export-…`.
+- **Why styles need `'unsafe-inline'`:** the same walk with it removed was blocked twice.
+  - Sonner's runtime `<style>`: toasts fell back to `position: static`.
+  - An initially empty `<style>` from Radix's scroll lock (`react-style-singleton`), whose rules are
+    computed, so no fixed hash could allow it.
+
+  Scripts stay `'self'` only. The config's comment names both.
+
+**A warning found by the walk, fixed test-first:** opening a lazily loaded page directly
+(`/sign-in`, `/account`, …) logged React Router's "No `HydrateFallback` element provided" and
+rendered nothing. A pathless root route now has one `hydrateFallbackElement`: a screen-reader-only
+"Loading…" status.
+- `src/routes.fallback.test.tsx` failed first. It is in its own file, because React Router warns
+  once per module and an earlier test could hide the warning.
+- Direct loads of five pages in Chromium: no console errors or warnings.
+
+**Clean clone:** the change was laid on a fresh clone, with no `node_modules` and no `dist`.
+- Compose named it as its own project, with a new database volume. My stack was stopped first
+  (volume kept).
+- `docker compose up --build -d`: up in 9 s (Docker's layer cache).
+- The app gave 200, `/api/health/ready` was ok, and the seed ran.
+- The browser walk had no console errors, warnings or CSP violations.
+- `asha@demo.example` signed in to "Documents." with 4 documents. The one 404 there is
+  `/api/demo/workspaces/current`, the known check for non-demo accounts (LOG 038).
+- After: `docker compose down -v` removed only `sldm-clean_postgres_data`; my stack came back with
+  its own volume.
+
+**Deliberate breaks:**
+- **Frontend copy:** "lazy pages opened directly have no fallback", **1 of 1 caught**.
+- **nginx, live:** a variant took nginx's fixed address with a broken config, and the same check
+  ran. **3 of 3 caught.**
+  - no `X-Forwarded-For`: after the host used its 5, another container got 429, because every
+    visitor was nginx;
+  - no `error_page 413`: 12.5 MB got the HTML page back;
+  - no header include on pages: `/` still served 200 but with no CSP.
+
+  My first try at the third used a BSD `sed` expression that failed, so the variant ran with an
+  empty config. "No CSP" then proved nothing, and I didn't count it. Redone with an exact edit
+  (diff shown), with a check that the variant still served the page.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov --cov-fail-under=97.5`: 532 passed, 1 skipped; coverage 98.36%.
+- Postgres suite: 533 passed.
+- `python scripts/floor_guard.py --base origin/main`: clean.
+- `npm run typecheck`, `npm run lint`: clean. `npm run test:coverage`: 125 passed, every floor met.
+  `npm run build`: clean. `npm audit --omit=dev`: 0 vulnerabilities.
+- `python scripts/bundle_budget.py`: 126.6 of 133 kB, and 221.0 of 232 kB.
+- `docker compose config -q`: valid.
+
+**Docs followed:**
+- nginx proxy module: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+- nginx `add_header` inheritance: https://nginx.org/en/docs/http/ngx_http_headers_module.html#add_header
+- NGINX unprivileged image: https://github.com/nginx/docker-nginx-unprivileged
+- Compose fixed addresses: https://docs.docker.com/reference/compose-file/services/#ipv4_address-ipv6_address
+- uvicorn proxy headers: https://www.uvicorn.org/settings/#http
+- React Router `hydrateFallbackElement`: https://reactrouter.com/start/data/route-object#hydratefallback
+- OWASP HTTP Headers Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html

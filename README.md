@@ -5,8 +5,8 @@ any two versions can be compared word by word, and each document is shared with 
 and viewers. Members are notified of meaningful changes, and every action is recorded in an
 append-only activity log. Contracts can be uploaded as PDF, DOCX or TXT.
 
-Built with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16 on Python 3.12. The React frontend,
-Inkstep, is being built in `frontend/` (`PLAN.md`, Phase 9); its landing page is done.
+Built with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16 on Python 3.12. The frontend,
+Inkstep, is React and TypeScript in `frontend/`, served by nginx on the same origin as the API.
 
 ## Features
 
@@ -29,12 +29,14 @@ Requires Docker.
 
 ```bash
 docker compose up --build -d
-docker compose exec api python -m scripts.seed
 ```
 
-- API: <http://localhost:8000/api>.
-- Interactive docs: <http://localhost:8000/api/docs>.
-- The seed creates three demo accounts:
+- **The app:** <http://localhost:8080>. Turn the landing page's corner to open a private demo
+  workspace (sample contracts and two other people, deleted after 24 hours), or create an account.
+- **API:** <http://localhost:8080/api>, the same origin as the app. It also answers directly on
+  port 8000, with interactive docs at <http://localhost:8000/api/docs>.
+- **Shared demo accounts** (optional): `docker compose exec api python -m scripts.seed` creates
+  three:
   - emails `asha@demo.example`, `ben@demo.example` and `chloe@demo.example`;
   - password `demo password 2026` for all three.
 - A curl walkthrough of every feature: [`USER_GUIDE.md`](USER_GUIDE.md).
@@ -43,7 +45,8 @@ docker compose exec api python -m scripts.seed
 ## Architecture
 
 ```text
-client (browser / curl)
+browser ──▶ nginx (frontend/, port 8080): the built app; /api forwarded to the API
+curl    ──▶ the API directly (port 8000), or through nginx
    │  HTTP, JSON under /api
    ▼
 app/main.py         middleware, outermost first: security headers → request ID + access log
@@ -80,7 +83,8 @@ app/
   services/     account, activity, documents, members, notifications, users, versions
   utils/        diff, extract, parse_worker
 migrations/     Alembic versions (each additive, with a tested downgrade)
-scripts/        seed.py, bench.py, floor_guard.py
+frontend/       Inkstep: React, TypeScript, Vite; nginx/ holds the serving config
+scripts/        seed.py, bench.py, floor_guard.py, bundle_budget.py
 tests/          pytest (SQLite by default, Postgres with TEST_DATABASE_URL)
 docs/           adr/, specs/
 ```
@@ -269,10 +273,14 @@ Local development uses Python 3.12 in `.venv` and Postgres from Docker (host por
 | Tests on PostgreSQL | `TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5434/sldm_test pytest` |
 | Quality floor (weakened tests, new suppressions) | `python scripts/floor_guard.py --base origin/main` |
 | Latency baseline (API running) | `python -m scripts.bench --base http://localhost:8000` |
+| Frontend dev server (API running on 8000) | `cd frontend && npm ci && npm run dev` → <http://localhost:5173> |
+| Frontend checks | `cd frontend && npm run typecheck && npm run lint && npm run test:coverage && npm run build` |
+| JavaScript bundle budget (after the build) | `python scripts/bundle_budget.py` |
 
-CI (`.github/workflows/ci.yml`) runs three jobs:
+CI (`.github/workflows/ci.yml`) runs four jobs:
 - lint and the SQLite suite, with the coverage floor of 97.5%;
 - a migration round trip and the full suite on PostgreSQL;
+- the frontend: typecheck, lint, tests with coverage floors, build and the bundle budget;
 - `pip-audit`, `gitleaks` and the floor guard.
 
 The rules each check enforces are in [`CONSTRAINTS.md`](CONSTRAINTS.md).
@@ -338,7 +346,17 @@ Read from the environment or a local `.env` (see `.env.example`).
 - **Container:** the image runs as a non-root user. It applies migrations on start and serves with
   `--proxy-headers` and no `Server` header.
 - **Behind a proxy:** set `FORWARDED_ALLOW_IPS` to the proxy's address, so the sign-in rate limit
-  sees real client IPs.
+  sees real client IPs. Compose does this: nginx has a fixed address (`10.212.84.10` on the
+  `10.212.84.0/24` network), and the API trusts only it. If that range clashes with a local
+  network, change the subnet, nginx's address and `FORWARDED_ALLOW_IPS` together.
+- **The frontend container** (`frontend/Dockerfile`): Node builds the app from the lockfile without
+  install scripts; NGINX's unprivileged image serves it as a non-root user on port 8080, with
+  its own security headers and a CSP (`frontend/nginx/`). Hashed assets are cached for a year,
+  pages are revalidated, and every path that isn't a file is the app. Bodies up to 11 MB reach
+  the API, so its own 10 MB limit answers; larger ones get the same error shape from nginx.
+- **HTTPS:** terminate TLS in front of nginx and set `ENVIRONMENT=production`, which makes the
+  session cookie `Secure` and turns on HSTS for API responses. Add HSTS for the app's pages at the
+  TLS terminator too.
 - **Single process:** the sign-in rate limiter and the parse-slot limit are in memory, per
   process. Run one worker process, or add a shared store first (ADR 0001).
 - **Memory:** size the container for 4 parse workers of up to 1 GiB each plus the API (about 5 GiB),
