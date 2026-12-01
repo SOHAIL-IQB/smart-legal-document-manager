@@ -2745,3 +2745,117 @@ mirrors timed out (18 kB/s, then "Could not wait for server fd"). The third atte
   - **The fix, as a new commit:** the assertion is back, in front of `expectSettledOnStart`. The
     guard is clean against 78607b9.
   - From now on, the push runs only if every check before it passed (one `&&` chain).
+
+## 045 — 2026-12-01 — Phase 10 Slice B: audits, and what they found
+
+**Lighthouse 13.6.0** (mobile, median of 3, from the Compose app):
+
+| Page | Perf | LCP | CLS | TBT |
+|---|---|---|---|---|
+| Landing | 98 | 2.41 s | 0.004 | 0 ms |
+| Sign in | 95 | 2.91 s | 0 | 0 ms |
+| /documents | 92 | 3.32 s | 0 | 18 ms |
+| /documents/47 | 92 | 3.30 s | 0.034 | 0 ms |
+
+It also found two things on its own:
+- **A CSP issue on sign-in.** Zod 4 probes `new Function`, and the CSP blocks it. The browser
+  records a `securitypolicyviolation`, but nothing reaches the console.
+  - **Fixed** with Zod's `jitless` (4b56445).
+  - The e2e console guard now reports every CSP violation. It failed the 6 flows that open sign-in or
+    sign-up before the fix, and none after.
+- **No `<main>` on the landing page.** Fixed (155588d). A unit test failed first; screenshots are
+  identical at both sizes.
+
+**Four audit agents, one pass each** (approved in LOG 043). Each finding below was checked by me
+before fixing: I reran the reviewer's repros against the current code, and every fix was
+test-first.
+
+- **Code review**, 1 Critical and 2 Required, all reproduced:
+  - **Critical, a draft followed the visitor to another document and was saved there** (db9f49e).
+    Going from document 10 to document 20 kept the same workspace, and Save sent
+    `POST /documents/20/versions` with document 10's text.
+    - The workspace is now keyed by document.
+    - `/documents/abc` no longer asks the API for document `NaN`.
+  - **Required, one failed session re-check replaced the signed-in app with an error**, losing a
+    draft. **Required, no handling of a lapsed session**, and the next person on the tab saw the
+    previous person's cached documents. Fixed together (15711fb):
+    - the guard errors only without data;
+    - a 401 while signed in ends the session (signed out, it belongs to the form);
+    - `startSession` and `endSession` clear every non-session query on sign-in, sign-up, opening
+      the demo, switching accounts, signing out and deleting an account.
+  - **Test gaps it proved** (removing the cache clearing passed the tests): the sign-out, deletion
+    and switch tests now assert what stays cached.
+  - **Optional items done:**
+    - past the last page: move to the last page, replacing the address (1065a9e);
+    - a sharing failure was said twice; leaving re-asked for 404s (c4b8040);
+    - unused dependencies (d51bb87).
+- **Security**, 2 High, 1 Medium in scope, 1 Low (8bed4ba, e8e0436):
+  - **High, Compose signed sessions with the published development key.** Confirmed: a token
+    forged with it was accepted for Asha's account.
+    - The API container now creates a 64-character key per install in a volume (mode 600).
+    - After the fix, the forged token gets 401, and a session survives an API restart.
+  - **High, Postgres (superuser, default password), the API and the app were on every
+    interface.** All three are now bound to 127.0.0.1, checked with `docker ps`.
+  - **Medium, the docs page loaded Swagger UI from a CDN at `@5`, without integrity.**
+    - It now loads 5.35.0 with SRI hashes, checked byte for byte against the npm tarball.
+    - Production serves no docs page.
+    - Swagger rendered all 35 operations with no console errors.
+  - **Low, credentialed CORS for :5173 in Compose.** The list is now empty; a preflight gets no grant.
+  - **Info:** nginx no longer caches a missing asset for a year (e581330), and `.env.*` stays out of
+    the API image.
+  - **Medium, deferred to V8 (deploy):** behind a TLS terminator, nginx would see one address for
+    everyone. The production setup needs `real_ip`.
+  - **Low, deferred, needs approval (a CI change):** an `npm audit` step in CI, beside pip-audit.
+- **Performance:**
+  - **All LCP was render delay on a request chain.** The LCP element is a data-URI background, so it
+    has no load time of its own.
+  - **gzip** was at nginx's default level 1, so the entry went out at 149,919 B. It is now level 6,
+    and the entry goes out at 126,992 B (e581330).
+  - **Requests in series** (aeea104):
+    - the session check now starts at startup;
+    - a document's three requests start in its route loader once the session is known;
+    - they share query definitions with a 10 s `staleTime`, because the first version fetched
+      versions and members twice (a test caught that).
+  - **Results with real throttling** (4× CPU, slow 4G, the agent's script): `/documents` 4.58 s to
+    3.84 s, a document 5.64 s to 4.59 s.
+    - Lighthouse's simulated LCP stayed about 3.1–3.2 s (observed: 245 ms to 155 ms), because over
+      HTTP/1.1 the 15 lazy files queue for 6 connections.
+  - **Deferred to V8 and measured there behind HTTP/2:** grouping chunks, and `zod/mini` for sign-in.
+- **Accessibility:** the first pass was stopped at the usage limit. The second pass reported
+  3 High, 5 Medium and 5 Low. They are being fixed now, and I'll record them in LOG 046.
+
+**My mistakes in this slice, both caught before pushing:**
+- **I overwrote an existing test file.** I wrote the new docs-page tests to
+  `tests/test_api_docs.py`, which already held the two README endpoint tests. The tool said
+  "updated", and I missed it.
+  - The file is restored unchanged, and the new tests are in `tests/test_docs_page.py` (e8e0436).
+  - From now on, I check whether a file exists before writing it.
+- **My first break of the deletion fix survived**, because the URL check passed on a moment. That
+  is now covered by `expectSettledOnStart` (LOG 044).
+
+**Deliberate breaks this slice: 29 of 29 caught.**
+- Session: 7.
+- Draft and `NaN`: 2.
+- Key script and docs: 4.
+- nginx gzip and caching, behind nginx: 2.
+- Prefetch: 4.
+- List and dialog: 4.
+- CSP guard (test-first run): 6.
+
+**Verification** (at c4b8040):
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov`: 539 passed, 1 skipped; coverage 98%.
+- Postgres suite: 540 passed.
+- `npm run typecheck`, `npm run lint`: clean. `npm run test:coverage`: 141 passed; coverage
+  92.58 / 86.01 / 90.55 / 94.36.
+- `npm run build`: clean. Bundle budget: 127.3 of 133 kB, and 221.4 of 232 kB.
+- `npm audit`: 0.
+- `npm run e2e`: 42 passed.
+- Floor guard: clean. gitleaks: no leaks.
+
+**Docs followed:**
+- MDN Subresource Integrity: https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity
+- React Router route loaders: https://reactrouter.com/start/data/route-object#loader
+- TanStack Query prefetching: https://tanstack.com/query/v5/docs/framework/react/guides/prefetching
+- nginx gzip: https://nginx.org/en/docs/http/ngx_http_gzip_module.html
+- Compose ports: https://docs.docker.com/reference/compose-file/services/#ports
