@@ -74,3 +74,19 @@ export async function share(request: APIRequestContext, documentId: number, emai
 }
 
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600
+
+/** Slow the CPU the way a modest phone is (Chromium only), for steps whose order depends on
+ *  rendering time: sign out once passed on a fast machine and failed on CI's phone run. */
+export async function slowCpu(page: Page, rate = 6) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate })
+}
+
+/** On the start page and staying there. A URL check alone can pass on the moment the address is
+ *  "/" before a signed-in page's guard redirects to sign-in. */
+export async function expectSettledOnStart(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'One sheet. Every fold kept.' })).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(new URL(page.url()).pathname).toBe('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'One sheet. Every fold kept.' })).toBeVisible()
+}

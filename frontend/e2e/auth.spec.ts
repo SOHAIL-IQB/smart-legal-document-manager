@@ -1,4 +1,4 @@
-import { expect, expectAccessible, signUp, test } from './support'
+import { expect, expectAccessible, expectSettledOnStart, signUp, slowCpu, test } from './support'
 
 test('sign up checks the fields first, then opens an empty set of documents', async ({ page }) => {
   await page.goto('/sign-up')
@@ -22,9 +22,12 @@ test('sign up checks the fields first, then opens an empty set of documents', as
 test('sign out, a wrong password, then sign in again', async ({ page, consoleErrors }) => {
   const me = await signUp(page.request, 'Rowan Patel')
   await page.goto('/documents')
+  await expect(page.getByRole('heading', { level: 1, name: 'Documents.' })).toBeVisible()
+  await slowCpu(page) // signing out raced the page's guard on slower devices
   await page.getByRole('button', { name: /account menu/i }).click()
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
-  await expect(page).toHaveURL('/')
+  await expectSettledOnStart(page)
+  await slowCpu(page, 1)
 
   // The API refuses the wrong password, and the browser logs that refusal.
   consoleErrors.allow(/status of 401/)

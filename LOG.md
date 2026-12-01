@@ -2716,3 +2716,26 @@ on :5199, against the same API; a baseline run of the unbroken copy passed first
    - The limit itself stays covered by the backend tests.
    - The default stack is unchanged.
 - After both fixes: 38 passed against the override stack.
+
+**Second CI run: 37 of 38.** The Chromium install step first failed twice: the runner's Ubuntu
+mirrors timed out (18 kB/s, then "Could not wait for server fd"). The third attempt installed.
+- **Then the phone sign-out flow landed on `/sign-in`.** Awaiting `navigate` wasn't enough on a
+  slower machine: the router applies the navigation in a React transition, so the signed-in page
+  and its guard were still mounted when the session was cleared.
+- **Reproduced locally** with Chromium's CPU slowed 6×: 12 of 12 sign-outs landed on `/sign-in`.
+  Deletion: 5 of 5 at 6× and at 20×, 0 of 5 at 1×.
+- **The fix:** `navigate('/', { replace: true, flushSync: true })` in both places. React Router's
+  option commits the navigation with `ReactDOM.flushSync` instead of `startTransition`.
+  - After it, sign out at 6× landed on the start in 12 of 12.
+- **The suite now slows the CPU** around both steps (`slowCpu`, Chromium's
+  `Emulation.setCPUThrottlingRate`). It also checks that the visitor stays on the start page
+  (`expectSettledOnStart`).
+  - A URL check alone passed on the moment the address was `/`, before the guard redirected. That
+    is why my first break of the deletion fix survived.
+- **Breaks, behind nginx:** the broken copy was built as the frontend image and run at nginx's
+  fixed address in place of the real one, which was restored afterwards. 2 of 2 caught.
+  - Without `flushSync` in sign out, the flow failed (phone).
+  - Without it in deletion, the flow failed at both sizes.
+- **The `vite preview` copy didn't reproduce the race**, so breaks that depend on timing now run
+  behind nginx, as CI does.
+- After the fix: unit tests 128 passed; e2e 38 passed; build and bundle budget unchanged.

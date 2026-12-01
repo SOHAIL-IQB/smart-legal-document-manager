@@ -38,9 +38,10 @@ export function AccountMenu() {
   const signOut = useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
     onSuccess: async () => {
-      // Leave first: clearing the session while still on a signed-in page let that page's guard
-      // send the visitor to sign-in before this navigation to the start had finished.
-      await navigate('/', { replace: true })
+      // Leave first, committed at once: clearing the session while a signed-in page is still
+      // mounted lets its guard send the visitor to sign-in instead. Awaiting alone wasn't enough on
+      // a slow device, because the new page renders in a transition (flushSync skips it).
+      await navigate('/', { replace: true, flushSync: true })
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
       queryClient.setQueryData(sessionKey, null)
     },

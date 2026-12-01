@@ -1,4 +1,4 @@
-import { expect, expectAccessible, makeDocument, share, signUp, test } from './support'
+import { expect, expectAccessible, expectSettledOnStart, makeDocument, share, signUp, slowCpu, test } from './support'
 
 test('notifications: the inbox opens the version and clears it; the page filters unread', async ({ page, browser }) => {
   await signUp(page.request, 'Jordan Reyes')
@@ -75,8 +75,9 @@ test('deleting an account: refused while others rely on its documents, then done
   })
   expect(promoted.status()).toBe(200)
   await password.fill(me.password)
+  await slowCpu(page) // leaving raced the page's guard on slower devices, as signing out did
   await page.getByRole('button', { name: 'Delete my account' }).click()
-  await expect(page).toHaveURL('/')
+  await expectSettledOnStart(page)
 
   // Kai still has the document.
   await colleague.goto(`/documents/${id}`)
