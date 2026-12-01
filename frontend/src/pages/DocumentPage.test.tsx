@@ -382,6 +382,91 @@ test('keeping a version closes the confirmation and gives focus back to its With
   expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
 })
 
+// --- where focus goes after an action (Phase 10 accessibility audit: it fell to the page) -----
+
+const readingHeading = (n: number) => screen.findByRole('heading', { level: 2, name: `Version ${n}` })
+
+test('New version puts focus in the text box; Cancel gives it back to New version', async () => {
+  fakeApi({ role: 'editor' })
+  const { user } = renderAt()
+  const open = await screen.findByRole('button', { name: 'New version' })
+  await user.click(open)
+  const editor = await screen.findByLabelText('Text of the new version')
+  await waitFor(() => expect(document.activeElement).toBe(editor))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(document.activeElement).toBe(open)
+})
+
+test('after saving, focus is on the version just saved', async () => {
+  fakeApi({ role: 'editor' })
+  const { user } = renderAt()
+  await user.click(await screen.findByRole('button', { name: 'New version' }))
+  const editor = await screen.findByLabelText('Text of the new version')
+  await waitFor(() => expect((editor as HTMLTextAreaElement).disabled).toBe(false))
+  await user.clear(editor)
+  await user.type(editor, 'Changed text.')
+  await user.click(screen.getByRole('button', { name: 'Save version 5' }))
+  const heading = await readingHeading(5)
+  await waitFor(() => expect(document.activeElement).toBe(heading))
+})
+
+test('after restoring, focus is on the new version, not lost with the Restore button', async () => {
+  fakeApi({ role: 'editor' })
+  const { user } = renderAt('/documents/9?v=1')
+  await within(await screen.findByRole('article')).findByText(TEXT_1)
+  await user.click(screen.getByRole('button', { name: 'Restore as version 5' }))
+  await waitFor(async () => expect(document.activeElement).toBe(await readingHeading(5)))
+})
+
+test('after withdrawing, focus is on the withdrawn version, not lost with its button', async () => {
+  fakeApi()
+  // The refreshed versions arrive a moment after the withdrawal, as over a network: closing before
+  // they did returned focus to the Withdraw button, which then vanished.
+  const answer = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    const response = await answer(url, init)
+    if (url.includes('/versions?') && (init.method ?? 'GET') === 'GET') await new Promise((resolve) => setTimeout(resolve, 150))
+    return response
+  })
+  const { user } = renderAt('/documents/9?v=2')
+  await within(await screen.findByRole('article')).findByText(TEXT_2)
+  await user.click(screen.getByRole('button', { name: 'Withdraw version 2' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Withdraw version 2?' })
+  await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  await waitFor(async () => expect(document.activeElement).toBe(await readingHeading(2)))
+})
+
+test('a form that is refused puts focus on the field it is about', async () => {
+  fakeApi({ role: 'editor' })
+  const { user } = renderAt()
+  // An empty version
+  await user.click(await screen.findByRole('button', { name: 'New version' }))
+  const editor = await screen.findByLabelText('Text of the new version')
+  await waitFor(() => expect((editor as HTMLTextAreaElement).disabled).toBe(false))
+  await user.clear(editor)
+  await user.click(screen.getByRole('button', { name: 'Save version 5' }))
+  expect(screen.getByText('A version can’t be empty.')).toBeTruthy()
+  expect(document.activeElement).toBe(editor)
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+  // A title left empty
+  await user.click(screen.getByRole('button', { name: 'Rename' }))
+  const rename = await screen.findByRole('dialog', { name: 'Rename' })
+  await user.clear(within(rename).getByLabelText('Title'))
+  await user.click(within(rename).getByRole('button', { name: 'Save title' }))
+  expect(within(rename).getByText('Give it a title.')).toBeTruthy()
+  expect(document.activeElement).toBe(within(rename).getByLabelText('Title'))
+  await user.keyboard('{Escape}')
+
+  // No file chosen
+  await user.click(screen.getByRole('button', { name: 'Upload version' }))
+  const upload = await screen.findByRole('dialog', { name: 'Upload a new version' })
+  await user.click(within(upload).getByRole('button', { name: 'Upload as version 5' }))
+  expect(within(upload).getByText('Choose a file first.')).toBeTruthy()
+  expect(document.activeElement).toBe(within(upload).getByLabelText(/choose a file/i))
+})
+
 test('upload a file as a new version, with a note', async () => {
   const { calls } = fakeApi({ role: 'editor' })
   const { router, user } = renderAt()

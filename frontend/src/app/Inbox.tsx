@@ -49,8 +49,9 @@ export function Inbox() {
             <button
               type="button"
               className="text-button"
-              disabled={unread === 0 || mark.all.isPending}
-              onClick={() => mark.all.mutate()}
+              // aria-disabled, not disabled: once everything is read it stays focused (accessibility audit).
+              aria-disabled={unread === 0 || mark.all.isPending || undefined}
+              onClick={() => unread > 0 && !mark.all.isPending && mark.all.mutate()}
             >
               Mark all read
             </button>

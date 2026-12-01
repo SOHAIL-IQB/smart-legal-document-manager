@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp, Pencil, Plus, Users } from 'lucide-react'
 import { Tabs } from 'radix-ui'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 
@@ -78,6 +78,17 @@ function Workspace({ document }: { document: DocumentSummary }) {
   const me = useSession().data
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
+  // Where focus goes after an action that removes what had it (Phase 10 accessibility audit): the
+  // version now being read, once its heading is on screen; or back to New version after Cancel.
+  const readingHeading = useRef<HTMLHeadingElement>(null)
+  const newVersionButton = useRef<HTMLButtonElement>(null)
+  const [focusReading, setFocusReading] = useState(false)
+  useEffect(() => {
+    if (focusReading && readingHeading.current) {
+      readingHeading.current.focus()
+      setFocusReading(false)
+    }
+  }, [focusReading])
   const [dialog, setDialog] = useState<'share' | 'rename' | 'upload' | 'withdraw' | null>(null)
   const rank = RANK[document.my_role]
 
@@ -101,6 +112,7 @@ function Workspace({ document }: { document: DocumentSummary }) {
       void queryClient.invalidateQueries({ queryKey: ['documents'] })
       toast.success(`Version ${saved.version} saved, restoring version ${reading?.version_number}.`)
       if (saved.version) go({ tab: 'read', version: saved.version })
+      setFocusReading(true) // the Restore button is gone: the restored text is current
     },
   })
 
@@ -145,7 +157,7 @@ function Workspace({ document }: { document: DocumentSummary }) {
               <button type="button" className="tag" onClick={() => setDialog('upload')}>
                 <FileUp aria-hidden size={16} /> Upload version
               </button>
-              <button type="button" className="tag tag--large" onClick={startWriting} disabled={!current}>
+              <button ref={newVersionButton} type="button" className="tag tag--large" onClick={startWriting} disabled={!current}>
                 <Plus aria-hidden size={18} /> New version
               </button>
             </>
@@ -214,10 +226,14 @@ function Workspace({ document }: { document: DocumentSummary }) {
                 documentId={document.id}
                 current={current}
                 next={next}
-                onCancel={() => setEditing(false)}
+                onCancel={() => {
+                  setEditing(false)
+                  newVersionButton.current?.focus()
+                }}
                 onSaved={(n) => {
                   setEditing(false)
                   go({ tab: 'read', version: n })
+                  setFocusReading(true)
                 }}
               />
             ) : (
@@ -226,6 +242,7 @@ function Workspace({ document }: { document: DocumentSummary }) {
                   documentId={document.id}
                   version={reading}
                   withdrawnBy={nameOf(reading.deleted_by)}
+                  headingRef={readingHeading}
                 />
               )
             )}
@@ -265,6 +282,7 @@ function Workspace({ document }: { document: DocumentSummary }) {
           version={reading.version_number}
           open={dialog === 'withdraw'}
           onOpenChange={(o) => setDialog(o ? 'withdraw' : null)}
+          focusAfter={() => readingHeading.current}
         />
       )}
     </main>

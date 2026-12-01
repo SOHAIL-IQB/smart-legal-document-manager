@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { AlertDialog, Dialog } from 'radix-ui'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
@@ -27,14 +27,16 @@ import { ErrorNote } from './ReadPanel'
 const ROLES: Role[] = ['owner', 'editor', 'viewer']
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
+/** Refetch everything a change to this document touches; resolves once the answers are in. */
 function useRefresh(documentId: number) {
   const queryClient = useQueryClient()
-  return () => {
-    for (const key of ['document', 'versions', 'activity', 'members']) {
-      void queryClient.invalidateQueries({ queryKey: [key, documentId] })
-    }
-    void queryClient.invalidateQueries({ queryKey: ['documents'] })
-  }
+  return () =>
+    Promise.all([
+      ...['document', 'versions', 'activity', 'members'].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key, documentId] }),
+      ),
+      queryClient.invalidateQueries({ queryKey: ['documents'] }),
+    ])
 }
 
 function Sheet({ open, onOpenChange, title, description, children }: {
@@ -87,25 +89,29 @@ function RenameForm({ document, onDone }: { document: DocumentSummary; onDone: (
   const refresh = useRefresh(document.id)
   const [title, setTitle] = useState(document.title)
   const [error, setError] = useState<string>()
+  const titleField = useRef<HTMLInputElement>(null)
   const rename = useMutation({
     mutationFn: () => renameDocument(document.id, title.trim()),
     meta: { silent: true },
     onSuccess: (renamed) => {
       queryClient.setQueryData(['document', document.id], renamed)
-      refresh()
+      void refresh()
       toast.success('Renamed.')
       onDone()
     },
   })
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!title.trim()) return setError('Give it a title.')
+    if (!title.trim()) {
+      setError('Give it a title.')
+      return titleField.current?.focus() // to the field the error is about (accessibility audit)
+    }
     setError(undefined)
     rename.mutate()
   }
   return (
     <form noValidate onSubmit={submit} className="field__group">
-      <Field label="Title" maxLength={255} error={error} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Field ref={titleField} label="Title" maxLength={255} error={error} value={title} onChange={(e) => setTitle(e.target.value)} />
       {rename.isError && <ErrorNote error={rename.error} />}
       <button type="submit" className="button-primary" disabled={rename.isPending}>
         Save title
@@ -139,6 +145,7 @@ function UploadVersionForm({ documentId, next, onSaved }: { documentId: number; 
   const refresh = useRefresh(documentId)
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [note, setNote] = useState('')
   const [status, setStatus] = useState('')
   const upload = useMutation({
@@ -149,7 +156,7 @@ function UploadVersionForm({ documentId, next, onSaved }: { documentId: number; 
         setStatus('The file’s text is the same as the current version, so no version was saved.')
         return
       }
-      refresh()
+      void refresh()
       toast.success(`Version ${saved.version} saved.`)
       onSaved(saved.version)
     },
@@ -157,12 +164,15 @@ function UploadVersionForm({ documentId, next, onSaved }: { documentId: number; 
   function submit(event: FormEvent) {
     event.preventDefault()
     setStatus('')
-    if (!file) return setFileError('Choose a file first.')
+    if (!file) {
+      setFileError('Choose a file first.')
+      return fileInput.current?.focus()
+    }
     upload.mutate()
   }
   return (
     <form noValidate onSubmit={submit} className="field__group">
-      <FileDrop file={file} error={fileError} onChoose={(f, problem) => { upload.reset(); setFile(f); setFileError(problem) }} />
+      <FileDrop ref={fileInput} file={file} error={fileError} onChoose={(f, problem) => { upload.reset(); setFile(f); setFileError(problem) }} />
       <Field label="Change note (optional)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       <p role="status" className="editor__status">{status}</p>
       {upload.isError && <ErrorNote error={upload.error} />}
@@ -175,19 +185,21 @@ function UploadVersionForm({ documentId, next, onSaved }: { documentId: number; 
 
 // --- Withdraw a version (an alert dialog: it can't be undone from here) ----------------------------
 
-export function WithdrawDialog({ documentId, version, open, onOpenChange }: {
+export function WithdrawDialog({ documentId, version, open, onOpenChange, focusAfter }: {
   documentId: number
   version: number
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Where focus goes once the version is withdrawn: its Withdraw button is gone by then. */
+  focusAfter?: () => HTMLElement | null
 }) {
-  const returnFocus = useReturnFocus()
+  const returnFocus = useReturnFocus(focusAfter)
   const refresh = useRefresh(documentId)
   const withdraw = useMutation({
     mutationFn: () => withdrawVersion(documentId, version),
     meta: { silent: true },
-    onSuccess: () => {
-      refresh()
+    onSuccess: async () => {
+      await refresh() // close on the withdrawn state, so focus lands on what replaced the button
       toast.success(`Version ${version} withdrawn. It stays on the record.`)
       onOpenChange(false)
     },
@@ -254,18 +266,20 @@ function People({ document, me, owner, onLeft }: { document: DocumentSummary; me
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('viewer')
   const [emailError, setEmailError] = useState<string>()
+  const emailField = useRef<HTMLInputElement>(null)
 
   const add = useMutation({
     mutationFn: () => addMember(document.id, { email: email.trim(), role }),
     meta: { silent: true },
     onSuccess: (member) => {
-      refresh()
+      void refresh()
       setEmail('')
       toast.success(`Shared with ${member.name} as ${role === 'owner' || role === 'editor' ? 'an' : 'a'} ${role}.`)
     },
     onError: (error) => {
       if (error instanceof ApiError && (error.status === 404 || error.status === 409 || error.status === 422)) {
         setEmailError(error.message)
+        emailField.current?.focus() // to the field the answer is about (accessibility audit)
       }
     },
   })
@@ -273,13 +287,13 @@ function People({ document, me, owner, onLeft }: { document: DocumentSummary; me
   const update = useMutation({
     mutationFn: ({ member, next }: { member: Member; next: Role }) => changeRole(document.id, member.user_id, next),
     meta: { silent: true },
-    onSuccess: () => refresh(),
+    onSuccess: () => void refresh(),
   })
   const remove = useMutation({
     mutationFn: (member: Member) => removeMember(document.id, member.user_id),
     meta: { silent: true },
     onSuccess: async (_, member) => {
-      if (member.user_id !== me) return refresh()
+      if (member.user_id !== me) return void refresh()
       toast.success('You left the document.')
       onLeft()
       // Leave the page first, then forget the document: re-asking while its page was still mounted
@@ -294,7 +308,11 @@ function People({ document, me, owner, onLeft }: { document: DocumentSummary; me
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!email.trim()) return setEmailError('Enter their email address.')
+    if (add.isPending) return
+    if (!email.trim()) {
+      setEmailError('Enter their email address.')
+      return emailField.current?.focus()
+    }
     setEmailError(undefined)
     add.mutate()
   }
@@ -341,7 +359,7 @@ function People({ document, me, owner, onLeft }: { document: DocumentSummary; me
 
       {owner ? (
         <form noValidate onSubmit={submit} className="share__add">
-          <Field label="Email" type="email" autoComplete="off" error={emailError} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field ref={emailField} label="Email" type="email" autoComplete="off" error={emailError} value={email} onChange={(e) => setEmail(e.target.value)} />
           <div>
             <label htmlFor={`${id}-role`} className="field__label">
               Role
@@ -360,7 +378,8 @@ function People({ document, me, owner, onLeft }: { document: DocumentSummary; me
               ))}
             </select>
           </div>
-          <button type="submit" className="button-primary" disabled={add.isPending}>
+          {/* aria-disabled while adding: `disabled` dropped focus to the page inside the dialog. */}
+          <button type="submit" className="button-primary" aria-disabled={add.isPending || undefined}>
             Add
           </button>
         </form>

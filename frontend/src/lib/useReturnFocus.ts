@@ -7,16 +7,20 @@ import { useRef } from 'react'
  * menus or a shortcut, so there is no trigger and focus would fall to <body>. `onOpenAutoFocus`
  * fires before Radix moves focus in, so `document.activeElement` is still the opener.
  * https://www.radix-ui.com/primitives/docs/components/dialog#content
+ *
+ * `fallback` names where focus goes when the opener is gone, e.g. a Withdraw button whose version
+ * is now withdrawn; without one, focus fell to <body>.
  */
-export function useReturnFocus() {
+export function useReturnFocus(fallback?: () => HTMLElement | null) {
   const opener = useRef<HTMLElement | null>(null)
   return {
     onOpenAutoFocus: () => {
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     },
     onCloseAutoFocus: (event: Event) => {
-      const target = opener.current
+      const opened = opener.current
       opener.current = null
+      const target = opened?.isConnected ? opened : fallback?.()
       if (target?.isConnected) {
         event.preventDefault()
         target.focus()

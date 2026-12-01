@@ -182,7 +182,7 @@ test('pages of 20, with the range and Previous and Next', async () => {
   })
   const { user } = renderAt()
   expect(await screen.findByText('1–20 of 45')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Previous page' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'Previous page' }).getAttribute('aria-disabled')).toBe('true')
 
   await user.click(screen.getByRole('button', { name: 'Next page' }))
   expect(await screen.findByText('21–40 of 45')).toBeTruthy()
@@ -191,7 +191,22 @@ test('pages of 20, with the range and Previous and Next', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Next page' }))
   expect(await screen.findByText('41–45 of 45')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Next page' }).hasAttribute('disabled')).toBe(true)
+  // Unavailable but still focused: `disabled` dropped focus to the page (accessibility audit).
+  const next = screen.getByRole('button', { name: 'Next page' })
+  expect(next.getAttribute('aria-disabled')).toBe('true')
+  expect(document.activeElement).toBe(next)
+  await user.click(next)
+  expect(lastList(calls).get('offset')).toBe('40') // and pressing it does nothing
+})
+
+test('clearing the search puts focus back in the search box, not on the page', async () => {
+  stubApi(() => undefined)
+  const { user } = renderAt()
+  const box = await screen.findByRole('searchbox', { name: 'Search documents' })
+  await user.type(box, 'lease')
+  await user.click(screen.getByRole('button', { name: 'Clear search' }))
+  expect((box as HTMLInputElement).value).toBe('')
+  expect(document.activeElement).toBe(box)
 })
 
 test('past the last page (an old link, or the last item on a page went) it shows the last page', async () => {
@@ -274,6 +289,10 @@ test('new document from a file: checked first, sent as multipart, then it opens'
   const dialog = await screen.findByRole('dialog', { name: 'New document' })
   const input = within(dialog).getByLabelText(/choose a file/i) as HTMLInputElement
 
+  await user.click(within(dialog).getByRole('button', { name: 'Upload and create' }))
+  expect(within(dialog).getByText('Choose a file first.')).toBeTruthy()
+  expect(document.activeElement).toBe(input) // to the field the error is about
+
   await user.upload(input, new File(['x'], 'photo.png', { type: 'image/png' }))
   expect(within(dialog).getByText('Choose a PDF, Word (.docx) or text (.txt) file.')).toBeTruthy()
 
@@ -326,6 +345,7 @@ test('⌘K or Ctrl+K opens the palette; arrows and Enter open a document', async
   await user.type(box, 'mast')
   const options = await within(dialog).findAllByRole('option')
   expect(options.map((o) => o.textContent)).toEqual(['Master Services Agreement', 'Master Lease'])
+  expect(within(dialog).getByRole('status').textContent).toBe('2 documents') // announced, not only shown
   expect(box.getAttribute('aria-expanded')).toBe('true')
   expect(new URL(calls.filter((c) => c.url.includes('limit=8')).at(-1)!.url, 'http://x').searchParams.get('q')).toBe('mast')
 

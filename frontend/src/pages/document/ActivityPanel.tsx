@@ -22,7 +22,10 @@ export function ActivityPanel({ documentId }: { documentId: number }) {
   const items = pages.data.pages.flatMap((page) => page.items)
   const total = pages.data.pages[0]?.total ?? 0
   return (
-    <section className="activity" aria-label="Activity log">
+    <section className="activity" aria-labelledby="activity-heading">
+      <h2 id="activity-heading" className="sr-only">
+        Activity
+      </h2>
       <p className="activity__count">
         {total} {total === 1 ? 'event' : 'events'}, kept for good: nothing in this log is ever changed or removed.
       </p>

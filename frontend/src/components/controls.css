@@ -49,11 +49,14 @@
   cursor: pointer;
 }
 
-.text-button:hover:not(:disabled) {
+.text-button:hover:not(:disabled, [aria-disabled]) {
   text-decoration-thickness: 2px;
 }
 
-.text-button:disabled {
+/* aria-disabled keeps a control focusable where `disabled` would drop focus to the page, e.g.
+   Next on the last page (Phase 10 accessibility audit). */
+.text-button:disabled,
+.text-button[aria-disabled] {
   color: var(--color-sumi-soft);
   opacity: 0.55;
   cursor: default;

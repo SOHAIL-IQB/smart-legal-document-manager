@@ -18,6 +18,9 @@ test('an owner reads, writes, withdraws, restores and compares versions', async 
 
   // Write a new version in place.
   await page.getByRole('button', { name: 'New version' }).click()
+  // Its status region is in the accessibility tree before it has anything to say, so the message
+  // is announced when it comes (a region hidden while empty may not be: accessibility audit).
+  await expect(page.getByRole('status', { name: 'Editor status' })).toHaveCount(1)
   const editor = page.getByLabel('Text of the new version')
   await editor.fill(`${TEXTS[2]}\n3. Notices. By email.`)
   await page.getByLabel('Change note (optional)').fill('Add notices')

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type Ref } from 'react'
 import { toast } from 'sonner'
 
 import { getVersion, saveVersion, type VersionSummary } from '@/api/document'
@@ -15,10 +15,12 @@ type ReadProps = {
   documentId: number
   version: VersionSummary
   withdrawnBy: string
+  /** The page moves focus here after an action that changed which version is read. */
+  headingRef?: Ref<HTMLHeadingElement>
 }
 
 /** One version's text, with who wrote it, when, and why. A withdrawn version's text is gone. */
-export function ReadPanel({ documentId, version, withdrawnBy }: ReadProps) {
+export function ReadPanel({ documentId, version, withdrawnBy, headingRef }: ReadProps) {
   const headingId = useId()
   const form = lineForm(version)
   const text = useQuery({
@@ -31,7 +33,7 @@ export function ReadPanel({ documentId, version, withdrawnBy }: ReadProps) {
   return (
     <article className="reading" aria-labelledby={headingId}>
       <header className="reading__head">
-        <h2 id={headingId} className="reading__title">
+        <h2 id={headingId} ref={headingRef} tabIndex={-1} className="reading__title">
           Version {version.version_number}
         </h2>
         <p className="reading__meta">
@@ -91,6 +93,12 @@ export function Editor({ documentId, current, next, onSaved, onCancel }: EditorP
   const [status, setStatus] = useState('')
   const [empty, setEmpty] = useState(false)
   const text = draft ?? source.data?.content ?? ''
+  // Straight into the text once it has loaded: it opens after the whole version column, which a
+  // keyboard user would otherwise tab through to reach it (Phase 10 accessibility audit).
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (!source.isPending) box.current?.focus()
+  }, [source.isPending])
 
   const save = useMutation({
     mutationFn: () => saveVersion(documentId, { content: text, change_note: note.trim() || undefined }),
@@ -114,6 +122,7 @@ export function Editor({ documentId, current, next, onSaved, onCancel }: EditorP
     setStatus('')
     if (!text.trim()) {
       setEmpty(true)
+      box.current?.focus() // to the field the error is about (accessibility audit)
       return
     }
     setEmpty(false)
@@ -131,6 +140,7 @@ export function Editor({ documentId, current, next, onSaved, onCancel }: EditorP
           Text of the new version
         </label>
         <textarea
+          ref={box}
           id={`${id}-text`}
           className="field__textarea editor__text"
           value={text}

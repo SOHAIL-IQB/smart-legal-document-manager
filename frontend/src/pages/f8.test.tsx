@@ -163,9 +163,12 @@ test('mark all read from the inbox; See all opens the page', async () => {
   const { router, user } = renderAt('/documents')
   await user.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }))
   const inbox = await screen.findByRole('dialog', { name: 'Notifications' })
-  await user.click(within(inbox).getByRole('button', { name: 'Mark all read' }))
+  const markAll = within(inbox).getByRole('button', { name: 'Mark all read' })
+  await user.click(markAll)
   expect(await screen.findByRole('button', { name: 'Notifications' })).toBeTruthy() // no count left
-  expect(within(screen.getByRole('dialog', { name: 'Notifications' })).getByRole('button', { name: 'Mark all read' }).hasAttribute('disabled')).toBe(true)
+  // Nothing left to mark, yet still focused inside the open inbox (accessibility audit).
+  expect(markAll.getAttribute('aria-disabled')).toBe('true')
+  expect(document.activeElement).toBe(markAll)
   await user.click(within(screen.getByRole('dialog', { name: 'Notifications' })).getByRole('link', { name: 'See all notifications' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/notifications'))
 })
@@ -204,10 +207,16 @@ test('mark one read, or all, from the page', async () => {
   await user.click(within(list).getAllByRole('button', { name: /^Mark read/ })[0])
   await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/notifications/5/read')).toBe(true))
   await waitFor(() => expect(within(list).getAllByText('Unread')).toHaveLength(1))
+  // Its button is gone; focus is on the notice itself, not the page (accessibility audit).
+  expect(document.activeElement?.textContent).toContain('saved version 5')
 
-  await user.click(screen.getByRole('button', { name: 'Mark all read' }))
+  const markAll = screen.getByRole('button', { name: 'Mark all read' })
+  await user.click(markAll)
   await waitFor(() => expect(within(list).queryAllByText('Unread')).toHaveLength(0))
-  expect(screen.getByRole('button', { name: 'Mark all read' }).hasAttribute('disabled')).toBe(true)
+  expect(markAll.getAttribute('aria-disabled')).toBe('true')
+  expect(document.activeElement).toBe(markAll)
+  await user.click(markAll)
+  expect(calls.filter((c) => c.url === '/api/notifications/read-all')).toHaveLength(1) // a no-op now
 })
 
 // --- the account page --------------------------------------------------------------------------
@@ -235,12 +244,14 @@ test('deleting needs the password, and says why it was refused', async () => {
 
   await user.click(remove)
   expect(await screen.findByText('Enter your password to confirm.')).toBeTruthy()
+  expect(document.activeElement).toBe(password) // to the field the error is about
 
   state.deleteAnswer = 'wrong'
   await user.type(password, 'guess')
   await user.click(remove)
   expect(await screen.findByText('That password is incorrect.')).toBeTruthy()
   expect(password.getAttribute('aria-invalid')).toBe('true')
+  expect(document.activeElement).toBe(password)
 
   state.deleteAnswer = 'owner'
   await user.click(remove)

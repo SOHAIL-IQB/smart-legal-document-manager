@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
@@ -116,6 +116,7 @@ function DeleteForm() {
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [fieldError, setFieldError] = useState<string>()
+  const passwordField = useRef<HTMLInputElement>(null)
   const remove = useMutation({
     mutationFn: () => deleteAccount(password),
     meta: { silent: true },
@@ -128,13 +129,19 @@ function DeleteForm() {
       toast.success('Your account is deleted.')
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 403) setFieldError(error.message)
+      if (error instanceof ApiError && error.status === 403) {
+        setFieldError(error.message)
+        passwordField.current?.focus() // to the field the answer is about (accessibility audit)
+      }
     },
   })
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!password) return setFieldError('Enter your password to confirm.')
+    if (!password) {
+      setFieldError('Enter your password to confirm.')
+      return passwordField.current?.focus()
+    }
     setFieldError(undefined)
     remove.mutate()
   }
@@ -157,6 +164,7 @@ function DeleteForm() {
         <li>If you are the last owner of a document others still use, make someone else an owner first.</li>
       </ul>
       <Field
+        ref={passwordField}
         label="Password"
         type="password"
         autoComplete="current-password"

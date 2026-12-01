@@ -171,11 +171,13 @@ test('an empty or refused email is written on the field and marks it invalid', a
   await user.click(within(dialog).getByRole('button', { name: 'Add' }))
   expect(within(dialog).getByText('Enter their email address.')).toBeTruthy()
   expect(email.getAttribute('aria-invalid')).toBe('true')
+  expect(document.activeElement).toBe(email) // to the field the error is about
 
   await user.type(email, 'chloe@demo.example')
   await user.click(within(dialog).getByRole('button', { name: 'Add' }))
   expect(await within(dialog).findByText('Chloe Martin already has access.')).toBeTruthy()
   expect(email.getAttribute('aria-describedby')).toBeTruthy()
+  expect(document.activeElement).toBe(email) // the API's answer too, not left on the page
 })
 
 test('anyone else sees who has access, read-only, and can leave', async () => {
@@ -205,4 +207,23 @@ test('leaving a document goes to the list and asks nothing more about that docum
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(calls.slice(left + 1).filter((c) => c.url.startsWith('/api/documents/9'))).toEqual([])
   expect(client.getQueryData(['versions', 9])).toBeUndefined()
+})
+
+test('while a person is being added, Add stays focused and a second press sends nothing', async () => {
+  const { calls, dialog, user } = await openShare()
+  const realFetch = globalThis.fetch
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'POST' ? new Promise<Response>(() => {}) : realFetch(input, init),
+    ),
+  )
+  await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'ben@demo.example')
+  const add = within(dialog).getByRole('button', { name: 'Add' })
+  await user.click(add)
+  await waitFor(() => expect(add.getAttribute('aria-disabled')).toBe('true'))
+  expect(document.activeElement).toBe(add)
+  await user.click(add)
+  expect((globalThis.fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'POST')).toHaveLength(1)
+  expect(calls.length).toBeGreaterThan(0)
 })

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 
 import { compareVersions, type Comparison, type DiffRow, type Segment, type VersionSummary } from '@/api/document'
 import { pad } from '@/lib/format'
@@ -24,6 +24,7 @@ const identical = (c: Comparison) =>
 /** Two versions side by side: inserted words underlined, removed words struck, by the API's rows. */
 export function ComparePanel({ documentId, live, from, to, everyLine, onChange }: Props) {
   const id = useId()
+  const table = useRef<HTMLTableElement>(null)
   const comparison = useQuery({
     queryKey: ['compare', documentId, from, to, everyLine],
     queryFn: ({ signal }) => compareVersions(documentId, from, to, everyLine ? undefined : CONTEXT, signal),
@@ -53,7 +54,10 @@ export function ComparePanel({ documentId, live, from, to, everyLine, onChange }
 
   const data = comparison.data
   return (
-    <section className="compare" aria-label="Compare versions">
+    <section className="compare" aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`} className="sr-only">
+        Compare versions
+      </h2>
       <div className="compare__controls">
         {select('from', from)}
         {select('to', to)}
@@ -89,7 +93,7 @@ export function ComparePanel({ documentId, live, from, to, everyLine, onChange }
             </p>
           )}
           {/* Explicit roles keep it a table for screen readers when phones restack its rows. */}
-          <table role="table" className="diff" aria-busy={comparison.isFetching || undefined}>
+          <table ref={table} tabIndex={-1} role="table" className="diff" aria-busy={comparison.isFetching || undefined}>
             <caption className="sr-only">
               Version {data.version_1} compared with version {data.version_2}
             </caption>
@@ -111,7 +115,10 @@ export function ComparePanel({ documentId, live, from, to, everyLine, onChange }
                   key={index}
                   row={row}
                   labels={[`Version ${data.version_1}`, `Version ${data.version_2}`]}
-                  onShowAll={() => onChange({ everyLine: true })}
+                  onShowAll={() => {
+                    table.current?.focus() // the button goes once every line is shown
+                    onChange({ everyLine: true })
+                  }}
                 />
               ))}
             </tbody>

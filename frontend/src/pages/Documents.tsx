@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
-import { useEffect, useEffectEvent, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { listDocuments, type DocumentSummary, type Role, type SortField, type SortOrder } from '@/api/documents'
@@ -129,6 +129,7 @@ type Update = ReturnType<typeof useRegisterParams>['update']
 function Controls({ view, update }: { view: View; update: Update }) {
   const id = useId()
   const [text, setText] = useState(view.q)
+  const search = useRef<HTMLInputElement>(null)
   const [shownQ, setShownQ] = useState(view.q)
   const typed = useDebounced(text.trim(), 300)
 
@@ -153,6 +154,7 @@ function Controls({ view, update }: { view: View; update: Update }) {
         </label>
         <div className="field__line">
           <input
+            ref={search}
             id={`${id}-q`}
             type="search"
             className="field__input"
@@ -162,7 +164,15 @@ function Controls({ view, update }: { view: View; update: Update }) {
             onChange={(event) => setText(event.target.value)}
           />
           {text && (
-            <button type="button" className="field__toggle" aria-label="Clear search" onClick={() => setText('')}>
+            <button
+              type="button"
+              className="field__toggle"
+              aria-label="Clear search"
+              onClick={() => {
+                setText('')
+                search.current?.focus() // the button goes with the text it cleared
+              }}
+            >
               Clear
             </button>
           )}
@@ -336,15 +346,17 @@ function Row({ document, number }: { document: DocumentSummary; number: number }
 
 function Pages({ total, offset, count, onPage }: { total: number; offset: number; count: number; onPage: (page: number) => void }) {
   const page = offset / PAGE_SIZE + 1
+  const first = page === 1
   const last = offset + count >= total
+  // aria-disabled, not disabled: reaching the last page from Next must not drop focus to the page.
   return (
     <nav className="register__pages" aria-label="Pages">
       <button
         type="button"
         className="text-button"
         aria-label="Previous page"
-        disabled={page === 1}
-        onClick={() => onPage(page - 1)}
+        aria-disabled={first || undefined}
+        onClick={() => !first && onPage(page - 1)}
       >
         <ArrowLeft aria-hidden size={16} /> Previous
       </button>
@@ -355,8 +367,8 @@ function Pages({ total, offset, count, onPage }: { total: number; offset: number
         type="button"
         className="text-button"
         aria-label="Next page"
-        disabled={last}
-        onClick={() => onPage(page + 1)}
+        aria-disabled={last || undefined}
+        onClick={() => !last && onPage(page + 1)}
       >
         Next <ArrowRight aria-hidden size={16} />
       </button>

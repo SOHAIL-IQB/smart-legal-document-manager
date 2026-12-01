@@ -20,7 +20,8 @@ export function AccountPage({ title, children }: Props) {
   if (session.data) return <Navigate to={to} replace />
 
   return (
-    <div className="account">
+    // One main landmark, holding the heading too (Phase 10 accessibility audit).
+    <main className="account">
       <title>{`${title.replace(/\.$/, '')} · Inkstep`}</title>
       <section className="account__face" aria-labelledby="account-title">
         <Link to="/" className="account__wordmark" aria-label="Inkstep, home">
@@ -32,7 +33,7 @@ export function AccountPage({ title, children }: Props) {
         </h1>
       </section>
 
-      <main className="account__underside">
+      <div className="account__underside">
         <div className="account__body">
           {children}
           <div className="account__demo">
@@ -65,8 +66,8 @@ export function AccountPage({ title, children }: Props) {
             </button>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }
 

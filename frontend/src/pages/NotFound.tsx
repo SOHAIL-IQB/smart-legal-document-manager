@@ -10,9 +10,10 @@ export function NotFound() {
   const signedIn = Boolean(useSession().data)
 
   return (
-    <div className="not-found">
+    // One main landmark, holding the heading too (Phase 10 accessibility audit).
+    <main className="not-found" aria-labelledby="not-found-title">
       <title>Page not found · Inkstep</title>
-      <header className="not-found__face">
+      <div className="not-found__face">
         <Link to="/" className="not-found__wordmark" aria-label="Inkstep, home">
           <span className="not-found__mark" aria-hidden="true" />
           Inkstep
@@ -20,8 +21,8 @@ export function NotFound() {
         <h1 id="not-found-title" className="not-found__title">
           No such page.
         </h1>
-      </header>
-      <main className="not-found__underside" aria-labelledby="not-found-title">
+      </div>
+      <div className="not-found__underside">
         <p className="not-found__text">
           Nothing is filed at <code className="not-found__path">{pathname}</code>. The address may be
           mistyped, or the page was moved.
@@ -36,7 +37,7 @@ export function NotFound() {
             </Link>
           )}
         </p>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }

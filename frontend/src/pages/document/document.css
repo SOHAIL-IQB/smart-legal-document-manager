@@ -297,10 +297,6 @@
   font-size: 1.0625rem;
 }
 
-.editor__status:empty {
-  display: none;
-}
-
 .editor__status {
   margin: 0;
   color: var(--color-sumi-soft);
@@ -430,6 +426,26 @@
   font-size: 0.875rem;
 }
 
+/* Said, not only seen: some screen readers don't announce <ins> and <del> by default (Phase 10
+   accessibility audit). The words are generated content, out of sight and out of the copied text. */
+.diff ins::before,
+.diff del::before {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.diff ins::before {
+  content: ' added: ';
+}
+
+.diff del::before {
+  content: ' removed: ';
+}
+
 .diff__skip td {
   padding: 4px 10px;
   text-align: center;
@@ -452,6 +468,7 @@
 
   .diff tr {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* a long unbroken word can't widen the page (1.4.10) */
     padding: 8px 0;
     border-bottom: 1px solid var(--crease-ground);
   }
@@ -460,6 +477,7 @@
     display: block;
     border: 0;
     padding: 4px 0;
+    overflow-wrap: anywhere;
   }
 
   .diff td.diff__line {

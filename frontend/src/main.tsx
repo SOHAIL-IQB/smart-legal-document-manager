@@ -16,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
       <Toaster
+        containerAriaLabel="Messages" // "Notifications" is the inbox and its page
         toastOptions={{
           // A washi slip: the grain and a paper shadow (colours come from index.css).
           style: {

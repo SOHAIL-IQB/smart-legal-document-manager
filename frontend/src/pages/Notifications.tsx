@@ -28,8 +28,9 @@ export function Notifications() {
         <button
           type="button"
           className="tag tag--large"
-          disabled={unread === 0 || mark.all.isPending}
-          onClick={() => mark.all.mutate()}
+          // aria-disabled, not disabled: once everything is read it stays focused (accessibility audit).
+          aria-disabled={unread === 0 || mark.all.isPending || undefined}
+          onClick={() => unread > 0 && !mark.all.isPending && mark.all.mutate()}
         >
           <CheckCheck aria-hidden size={18} /> Mark all read
         </button>

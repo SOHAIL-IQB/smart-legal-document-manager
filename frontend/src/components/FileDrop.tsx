@@ -1,5 +1,5 @@
 import { FileUp } from 'lucide-react'
-import { useId, useState, type DragEvent } from 'react'
+import { useId, useState, type DragEvent, type Ref } from 'react'
 
 // The API's own upload limits (app/core/config.py): PDF, DOCX or TXT, up to 10 MB.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -21,10 +21,12 @@ type Props = {
   error: string | null
   /** Called with each file chosen or dropped (already checked: `error` says why one was refused). */
   onChoose: (file: File | null, error: string | null) => void
+  /** The file input, so a form can move focus to it with its error. */
+  ref?: Ref<HTMLInputElement>
 }
 
 /** A washi slip to drop a file on, or a label for the hidden file input. */
-export function FileDrop({ file, error, onChoose }: Props) {
+export function FileDrop({ file, error, onChoose, ref }: Props) {
   const id = useId()
   const [dragging, setDragging] = useState(false)
 
@@ -64,6 +66,7 @@ export function FileDrop({ file, error, onChoose }: Props) {
         )}
       </label>
       <input
+        ref={ref}
         id={`${id}-file`}
         type="file"
         className="sr-only"

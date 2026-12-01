@@ -107,8 +107,18 @@ function PaletteSearch({ onDone }: { onDone: () => void }) {
         ))}
       </ul>
       {query && results.isSuccess && items.length === 0 && (
-        <p className="palette__empty">No document titles or text match “{query}”.</p>
+        <p className="palette__empty" aria-hidden="true">
+          No document titles or text match “{query}”.
+        </p>
       )}
+      {/* Said as the results arrive: nothing announced them before (accessibility audit). */}
+      <p role="status" className="sr-only">
+        {query && results.isSuccess
+          ? items.length === 0
+            ? `No document titles or text match “${query}”.`
+            : `${items.length} ${items.length === 1 ? 'document' : 'documents'}`
+          : ''}
+      </p>
       <p className="palette__hint" aria-hidden="true">
         ↑ ↓ to move · Enter to open · Esc to close
       </p>

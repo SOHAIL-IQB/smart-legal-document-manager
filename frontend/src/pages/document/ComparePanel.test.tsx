@@ -132,6 +132,7 @@ test('an unchanged stretch is one control that asks for every line; a spacing-on
   const rows = await bodyRows()
   await user.click(within(rows[1]).getByRole('button', { name: '12 unchanged lines' }))
   expect(onChange).toHaveBeenCalledWith({ everyLine: true })
+  expect(document.activeElement).toBe(await table()) // the button goes; focus doesn't fall to the page
   expect(within(rows[5]).getByText('(spacing only)')).toBeTruthy()
   expect(rows[0].querySelector('ins, del')).toBeNull() // an equal line carries no marks
 })

@@ -12,6 +12,20 @@ export function AppHeader() {
   const openPalette = useOpenPalette()
   return (
     <header className="app-header">
+      {/* The first stop: past the header, to the page's heading (Phase 10 accessibility audit). */}
+      <a
+        href="#page"
+        className="skip-link"
+        onClick={(event) => {
+          event.preventDefault()
+          const heading = document.querySelector<HTMLElement>('main h1')
+          if (!heading) return
+          heading.tabIndex = -1
+          heading.focus()
+        }}
+      >
+        Skip to the page
+      </a>
       <Link to="/documents" className="app-header__wordmark" aria-label="Inkstep, your documents">
         <span className="app-header__mark" aria-hidden="true" />
         Inkstep

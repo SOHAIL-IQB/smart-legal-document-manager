@@ -422,12 +422,14 @@
 
 /* ---- Notices: the inbox slip and the notifications page ------------------------------------------ */
 
-.tag:disabled {
+.tag:disabled,
+.tag[aria-disabled] {
   color: var(--color-sumi-soft);
   cursor: default;
 }
 
-.tag:disabled:hover {
+.tag:disabled:hover,
+.tag[aria-disabled]:hover {
   box-shadow: 0 1px 2px rgb(var(--paper-shadow) / 0.3);
 }
 
@@ -612,4 +614,22 @@ a.notice__message:hover {
     min-height: 0;
     padding-top: 18px;
   }
+}
+
+/* ---- Skip link: out of sight until the keyboard reaches it --------------------------------------- */
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 60;
+  padding: 8px 14px;
+  background-color: var(--color-fold);
+  color: var(--color-sumi);
+  font-weight: 500;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }

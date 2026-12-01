@@ -71,6 +71,7 @@ function UploadForm({ onCreated }: { onCreated: (created: DocumentCreated) => vo
   const [file, setFile] = useState<File | null>(null)
   const [title, setTitle] = useState('')
   const [fileError, setFileError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const upload = useMutation({
     mutationFn: () => uploadDocument(file as File, title.trim() || undefined),
     onSuccess: onCreated,
@@ -81,6 +82,7 @@ function UploadForm({ onCreated }: { onCreated: (created: DocumentCreated) => vo
     event.preventDefault()
     if (!file) {
       setFileError('Choose a file first.')
+      fileInput.current?.focus() // to the field the error is about (accessibility audit)
       return
     }
     upload.mutate()
@@ -91,6 +93,7 @@ function UploadForm({ onCreated }: { onCreated: (created: DocumentCreated) => vo
   return (
     <form noValidate onSubmit={submit} className="field__group">
       <FileDrop
+        ref={fileInput}
         file={file}
         error={fileError}
         onChoose={(next, problem) => {
