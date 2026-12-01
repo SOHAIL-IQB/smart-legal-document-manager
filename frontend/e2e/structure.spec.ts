@@ -23,6 +23,8 @@ test('a skip link is the first stop, and takes the keyboard to the page', async 
   await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: 'Skip to the page' })
   await expect(skip).toBeFocused()
+  // Its target exists and takes focus, so it works as a plain link too (Lighthouse's check).
+  await expect(page.locator('#page[tabindex="-1"]')).toHaveCount(1)
   await expect(skip).toBeVisible() // shown while focused
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Documents.' })).toBeFocused()

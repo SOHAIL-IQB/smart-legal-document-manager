@@ -28,7 +28,10 @@ export function AppLayout() {
     <PaletteContext.Provider value={openPalette}>
       <div className="app">
         <AppHeader />
-        <Outlet />
+        {/* The skip link's target: it exists and takes focus, so the link works as a link too. */}
+        <div id="page" tabIndex={-1}>
+          <Outlet />
+        </div>
       </div>
       <Palette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </PaletteContext.Provider>

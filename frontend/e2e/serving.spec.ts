@@ -27,3 +27,13 @@ test('a missing build file is not cached, so a deploy can’t leave it missing f
   expect(missing.status()).toBe(404)
   expect(missing.headers()['cache-control'] ?? '').not.toContain('immutable')
 })
+
+test('a request forwarded by a proxy in front (it says Via) is compressed too', async ({ request }) => {
+  const page = await request.get('/')
+  const entry = (await page.text()).match(/\/assets\/index-[^"]+\.js/)?.[0]
+  expect(entry).toBeTruthy()
+  // Caddy, in front in production, adds Via; nginx's default then skipped gzip, and every page
+  // went out at twice its size behind HTTPS (LOG 047).
+  const script = await request.get(entry!, { headers: { Via: '1.1 Caddy', 'Accept-Encoding': 'gzip' } })
+  expect(script.headers()['content-encoding']).toBe('gzip')
+})
