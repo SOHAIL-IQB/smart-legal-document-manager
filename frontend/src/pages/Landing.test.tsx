@@ -154,6 +154,9 @@ test('the first viewport says what it is and offers the demo', async () => {
   expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in')
   // Every figure on the page sits under a sample label: on the sheet, and on the excerpt below it.
   expect(screen.getAllByText('Sample text: Master Services Agreement — Contoso')).toHaveLength(2)
+  // One main landmark holds the page's content; the footer stays outside it (Lighthouse found none).
+  expect(screen.getByRole('main').contains(screen.getByRole('heading', { level: 1 }))).toBe(true)
+  expect(screen.getByRole('main').contains(screen.getByRole('contentinfo'))).toBe(false)
   // The headline comes before the introduction, at every width.
   const h1 = screen.getByRole('heading', { level: 1 })
   const intro = screen.getByText(/keeps every version of a contract/)

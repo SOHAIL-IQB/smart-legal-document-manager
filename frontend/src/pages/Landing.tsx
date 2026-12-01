@@ -27,41 +27,43 @@ export function Landing() {
   return (
     <div className="landing">
       <title>Inkstep: every version of a contract, kept</title>
-      <section className="hero" aria-labelledby="hero-title">
-        <header className="masthead">
-          <Link to="/" className="wordmark" aria-label="Inkstep, home">
-            <span className="wordmark__mark" aria-hidden="true" />
-            Inkstep
-          </Link>
-          <nav aria-label="Account">
-            <Link to="/sign-in" className="masthead__link">
-              Sign in
+      <main>
+        <section className="hero" aria-labelledby="hero-title">
+          <header className="masthead">
+            <Link to="/" className="wordmark" aria-label="Inkstep, home">
+              <span className="wordmark__mark" aria-hidden="true" />
+              Inkstep
             </Link>
-          </nav>
-        </header>
+            <nav aria-label="Account">
+              <Link to="/sign-in" className="masthead__link">
+                Sign in
+              </Link>
+            </nav>
+          </header>
 
-        <Sheet shown={sequence.shown} glow={sequence.moved} clauseRef={clausePanel} />
+          <Sheet shown={sequence.shown} glow={sequence.moved} clauseRef={clausePanel} />
 
-        <div className="hero__folds">
-          <FoldColumn sequence={sequence} />
-          <p className="sr-only" aria-live="polite">
-            {sequence.playing ? describeFold(fold) : ''}
+          <div className="hero__folds">
+            <FoldColumn sequence={sequence} />
+            <p className="sr-only" aria-live="polite">
+              {sequence.playing ? describeFold(fold) : ''}
+            </p>
+          </div>
+
+          <p className="hero__intro">
+            Inkstep keeps every version of a contract. Compare any two, word by word. A withdrawn
+            draft stays on the record, and nothing is ever overwritten.
           </p>
-        </div>
 
-        <p className="hero__intro">
-          Inkstep keeps every version of a contract. Compare any two, word by word. A withdrawn
-          draft stays on the record, and nothing is ever overwritten.
-        </p>
+          <div ref={excerptPanel} className="hero__excerpt">
+            <Clause fold={fold} className="clause clause--ground" glow={sequence.moved} />
+          </div>
+        </section>
 
-        <div ref={excerptPanel} className="hero__excerpt">
-          <Clause fold={fold} className="clause clause--ground" glow={sequence.moved} />
-        </div>
-      </section>
-
-      <Legend />
-      <Record />
-      <Close />
+        <Legend />
+        <Record />
+        <Close />
+      </main>
 
       <footer className="footer">
         <p>
