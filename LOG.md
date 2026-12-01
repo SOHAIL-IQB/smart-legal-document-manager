@@ -2572,3 +2572,28 @@ and after): 2 of 2 caught.
 - Web Animations, finishing an animation: https://www.w3.org/TR/web-animations-1/#finishing-an-animation-section
 - MDN `Animation.finish()`: https://developer.mozilla.org/en-US/docs/Web/API/Animation/finish
 - TypeScript `erasableSyntaxOnly` (no parameter properties): https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly
+
+## 043 — 2026-12-01 — Phase 10 spec approved
+
+**What happened:**
+- The owner asked to start Phase 10.
+- No Phase 10 spec existed, so I wrote `docs/specs/phase-10-verification-and-launch.md` from
+  `PLAN.md`, the items Phases 7 and 9 deferred, and the review in LOG 042.
+- **Approved** on 2026-12-01, with the recommended answer to each open question:
+  1. A Playwright suite with axe checks in a new CI job. This adds the dev dependencies
+     `@playwright/test` and `@axe-core/playwright`, and the CI change, both approved by this answer.
+  2. One pass by each of the four audit agents, with no review loops.
+  3. Deploy notes and a production Compose file with Caddy for HTTPS, tested locally, without a live
+     deploy.
+  4. A `v1.0.0` tag, pushed only after the owner's final review.
+- **Found while writing the spec:**
+  - `PLAN.md` suggested hosting the frontend on Vercel or Netlify. That no longer fits: since F12
+    the app and API share one origin, and the session cookie and CSRF header depend on it. The spec
+    records this, and splitting the sites is out of scope.
+  - `GET /auth/session` doesn't say whether an account is a demo account. That is why the frontend
+    asks `/api/demo/workspaces/current` for everyone, and members log a 404 (V1).
+
+**V0, records:**
+- `PLAN.md`: Phase 9 ticked as done (LOG 026–042), with its frontend CI job and Compose setup.
+  Phase 10 is now in progress, with its spec.
+- The resume point is updated.

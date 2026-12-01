@@ -4,7 +4,7 @@
 > `LOG.md` records **what actually happened**. Every claim in LOG.md must point to evidence
 > (a command run, a test result, a file path). If PLAN and code disagree, stop and reconcile.
 
-> **Resume point (2026-11-30):** Phase 8 (design direction) done and approved: product named Inkstep, visual world the Folding Sequence. **Phase 9 Slice A done (F0–F3) and `GET /auth/session`; Slice B done (F4–F9; finish reviews: ship); Slice C done (F10 tests, F11 CI and constraints, F12 the whole product on one URL with `docker compose up --build`); next: the checkpoint after Slice C, where the owner reviews the built frontend at http://localhost:8080 before Phase 10 (in review: the landing fold fixes, LOG 042).** Details: LOG.md entries 019–042; `docs/specs/phase-9-frontend-build.md`.
+> **Resume point (2026-12-01):** Phase 10 spec approved (LOG 043); working on Slice A (V0 records, V1 the demo check, V2 the end-to-end suite). Before that: Phase 8 (design direction) done and approved: product named Inkstep, visual world the Folding Sequence. **Phase 9 Slice A done (F0–F3) and `GET /auth/session`; Slice B done (F4–F9; finish reviews: ship); Slice C done (F10 tests, F11 CI and constraints, F12 the whole product on one URL with `docker compose up --build`); next: the checkpoint after Slice C, where the owner reviews the built frontend at http://localhost:8080 before Phase 10 (in review: the landing fold fixes, LOG 042).** Details: LOG.md entries 019–042; `docs/specs/phase-9-frontend-build.md`.
 
 Status legend: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]` blocked
 
@@ -207,13 +207,13 @@ Checkpoints marked ⏸ are where I stop and ask you to review before continuing.
 - [x] 21st.dev: component candidates in `docs/design/components.md`
 - [x] **Owner approves the look before full build**: approved 2026-11-27
 
-### Phase 9 — Frontend build `[~]` (spec: `docs/specs/phase-9-frontend-build.md`, approved 2026-11-27)
-- [ ] Scaffold Vite + TS + Tailwind + shadcn; typed API client; auth context; route guards
-- [ ] Pages: Landing · Sign in / Sign up · Documents dashboard (search, filters, pagination) · Document workspace (editor, version timeline, compare side-by-side, activity, sharing) · Notifications · Upload flow · 404
-- [ ] Loading / empty / error states for every view
-- [ ] Frontend tests (Vitest + Testing Library) for auth, API client, diff view
+### Phase 9 — Frontend build `[x]` (spec: `docs/specs/phase-9-frontend-build.md`, approved 2026-11-27; LOG 026–042)
+- [x] Scaffold Vite + TS + Tailwind + shadcn; typed API client; auth context; route guards
+- [x] Pages: Landing · Sign in / Sign up · Documents dashboard (search, filters, pagination) · Document workspace (editor, version timeline, compare side-by-side, activity, sharing) · Notifications · Upload flow · 404
+- [x] Loading / empty / error states for every view
+- [x] Frontend tests (Vitest + Testing Library) for auth, API client, diff view; frontend CI job; Docker Compose with nginx
 
-### Phase 10 — Verification & launch `[ ]`
+### Phase 10 — Verification & launch `[~]` (spec: `docs/specs/phase-10-verification-and-launch.md`, approved 2026-12-01)
 - [ ] Browser test every flow end-to-end in the built-in browser; zero console errors
 - [ ] Accessibility audit (accessibility-auditor agent) + fixes
 - [ ] Performance audit (web-performance-auditor agent)
