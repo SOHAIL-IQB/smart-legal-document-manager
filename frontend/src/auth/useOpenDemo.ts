@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 
 import { openDemoWorkspace } from '@/api/demo'
 
-import { sessionKey } from './session'
+import { startSession } from './session'
 
 /** Creates the visitor's private demo workspace, signs them in and opens `to`. */
 export function useOpenDemo(to = '/documents') {
@@ -12,7 +12,7 @@ export function useOpenDemo(to = '/documents') {
   return useMutation({
     mutationFn: openDemoWorkspace,
     onSuccess: (workspace) => {
-      queryClient.setQueryData(sessionKey, workspace.user)
+      startSession(queryClient, workspace.user)
       navigate(to)
     },
   })

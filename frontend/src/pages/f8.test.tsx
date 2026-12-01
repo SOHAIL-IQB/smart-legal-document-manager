@@ -261,6 +261,7 @@ test('a deleted account signs out and leaves for the start', async () => {
   await user.click(screen.getByRole('button', { name: 'Delete my account' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   expect(client.getQueryData(sessionKey)).toBeNull()
+  expect(client.getQueryCache().getAll().map((q) => q.queryKey[0])).toEqual(['session'])
 })
 
 test('a demo account explains that its workspace deletes itself', async () => {

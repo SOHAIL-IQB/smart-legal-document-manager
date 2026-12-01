@@ -12,7 +12,9 @@ export function RequireAuth() {
   if (session.isPending) {
     return <p role="status">Checking your session…</p>
   }
-  if (session.isError) {
+  // Only when there is no session to go on: a failed background re-check (the API restarting, say)
+  // must not replace a signed-in page, and an unsaved draft with it, by an error.
+  if (session.isError && session.data === undefined) {
     const { message, requestId } = describeError(session.error)
     return (
       <div role="alert">

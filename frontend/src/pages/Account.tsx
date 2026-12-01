@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { deleteAccount, downloadExport } from '@/api/account'
 import { ApiError } from '@/api/client'
 import { currentWorkspace } from '@/api/demo'
-import { sessionKey, useSession } from '@/auth/session'
+import { endSession, useSession } from '@/auth/session'
 import { ErrorNote } from '@/components/ErrorNote'
 import { Field } from '@/components/Field'
 import { exactTime, timeAgo } from '@/lib/time'
@@ -124,8 +124,7 @@ function DeleteForm() {
       // mounted lets its guard send the visitor to sign-in instead. Awaiting alone wasn't enough on
       // a slow device, because the new page renders in a transition (flushSync skips it).
       await navigate('/', { replace: true, flushSync: true })
-      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
-      queryClient.setQueryData(sessionKey, null)
+      endSession(queryClient)
       toast.success('Your account is deleted.')
     },
     onError: (error) => {

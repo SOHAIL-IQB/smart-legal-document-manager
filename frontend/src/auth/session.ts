@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 
 import { api, ApiError } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -19,6 +19,21 @@ export async function fetchSession(signal?: AbortSignal): Promise<SessionUser | 
     if (error instanceof ApiError && error.status === 401) return null
     throw error
   }
+}
+
+const notSession = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== sessionKey[0] }
+
+/** Someone is signed in, maybe someone new: nothing cached for whoever came before may show. */
+export function startSession(client: QueryClient, user: SessionUser) {
+  client.removeQueries(notSession)
+  client.setQueryData(sessionKey, user)
+}
+
+/** Signed out, deleted or lapsed: drop everything cached for them, then the session itself. Callers
+ *  leaving a signed-in page navigate away first (see AccountMenu), or its guard redirects to sign-in. */
+export function endSession(client: QueryClient) {
+  client.removeQueries(notSession)
+  client.setQueryData(sessionKey, null)
 }
 
 export function useSession() {

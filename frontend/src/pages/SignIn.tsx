@@ -6,7 +6,7 @@ import { Link, useLocation } from 'react-router'
 
 import { signIn } from '@/api/auth'
 import { signInSchema } from '@/auth/forms'
-import { sessionKey } from '@/auth/session'
+import { startSession } from '@/auth/session'
 
 import { AccountPage, FormAlert } from './account/AccountPage'
 import { Field } from '@/components/Field'
@@ -26,7 +26,7 @@ export function SignIn() {
     mutationFn: signIn,
     meta: { silent: true }, // shown in the form, not as a toast
     // Signed in: the account page sends the visitor on to where they were going.
-    onSuccess: ({ user }) => queryClient.setQueryData(sessionKey, user),
+    onSuccess: ({ user }) => startSession(queryClient, user),
     onError: (error) => {
       form.resetField('password')
       const formProblem = applyServerError(error, form.setError, ['email', 'password'])

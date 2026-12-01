@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 
 import { api } from '@/api/client'
 import { currentWorkspace, switchAccount } from '@/api/demo'
-import { sessionKey, useSession } from '@/auth/session'
+import { endSession, startSession, useSession } from '@/auth/session'
 import { timeAgo } from '@/lib/time'
 
 /** Who is signed in; a demo visitor can become the workspace's other people; Sign out. */
@@ -28,9 +28,9 @@ export function AccountMenu() {
   const switchTo = useMutation({
     mutationFn: switchAccount,
     onSuccess: ({ user: next }) => {
-      queryClient.setQueryData(sessionKey, next)
-      // Everything else was seen as the previous person.
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
+      // Everything cached was seen as the previous person: removed, not just refetched, so their
+      // role and its buttons don't show while the new person's data arrives.
+      startSession(queryClient, next)
       toast.success(`You are now ${next.name}.`)
     },
   })
@@ -42,8 +42,7 @@ export function AccountMenu() {
       // mounted lets its guard send the visitor to sign-in instead. Awaiting alone wasn't enough on
       // a slow device, because the new page renders in a transition (flushSync skips it).
       await navigate('/', { replace: true, flushSync: true })
-      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
-      queryClient.setQueryData(sessionKey, null)
+      endSession(queryClient)
     },
   })
 

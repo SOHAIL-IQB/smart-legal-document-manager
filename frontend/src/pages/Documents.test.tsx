@@ -356,6 +356,8 @@ test('the header: where you are, and Sign out', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   expect(calls.some((c) => c.url === '/api/auth/logout')).toBe(true)
   expect(client.getQueryData(sessionKey)).toBeNull()
+  // Nothing cached for them stays behind for whoever uses this tab next.
+  expect(client.getQueryCache().getAll().map((q) => q.queryKey[0])).toEqual(['session'])
 })
 
 test('a demo visitor can switch to the workspace’s other people', async () => {
@@ -374,8 +376,10 @@ test('a demo visitor can switch to the workspace’s other people', async () => 
     'Switch to Ben Carter',
     'Switch to Chloe Martin',
   ])
+  client.setQueryData(['members', 9], [{ user_id: 1, role: 'owner' }]) // what Asha's view held
   await user.click(within(menu).getByRole('menuitem', { name: 'Switch to Ben Carter' }))
   await waitFor(() => expect(client.getQueryData(sessionKey)).toEqual(ben))
+  expect(client.getQueryData(['members', 9])).toBeUndefined() // removed, not shown until refetched
   const post = calls.find((c) => c.url === '/api/demo/workspaces/current/switch')
   expect(JSON.parse(String(post?.init.body))).toEqual({ user_id: 2 })
   expect(await screen.findByRole('button', { name: /account menu.*ben carter/i })).toBeTruthy()
