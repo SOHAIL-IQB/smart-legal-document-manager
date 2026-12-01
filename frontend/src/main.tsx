@@ -6,10 +6,10 @@ import { Toaster } from 'sonner'
 
 import './index.css'
 
-import { createQueryClient } from '@/lib/queryClient'
-import { router } from '@/routes'
+import { queryClient } from '@/lib/appQueryClient'
+import { prefetchSession, router } from '@/routes'
 
-const queryClient = createQueryClient()
+prefetchSession(queryClient) // alongside the page's code, not after it
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

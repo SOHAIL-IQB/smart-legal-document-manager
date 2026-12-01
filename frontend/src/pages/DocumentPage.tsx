@@ -7,10 +7,10 @@ import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
 import {
-  getDocument,
-  listMembers,
-  listVersions,
+  documentQuery,
+  membersQuery,
   restoreVersion,
+  versionsQuery,
   type DocumentSummary,
   type VersionSummary,
 } from '@/api/document'
@@ -32,10 +32,8 @@ export function DocumentPage() {
   const documentId = Number(useParams().documentId)
   const valid = Number.isInteger(documentId) && documentId > 0
   const document = useQuery({
-    queryKey: ['document', documentId],
-    queryFn: ({ signal }) => getDocument(documentId, signal),
+    ...documentQuery(documentId),
     enabled: valid, // `/documents/abc` asked the API for document NaN and showed its 422
-    meta: { silent: true },
   })
 
   if (!valid) return <Unavailable />
@@ -83,17 +81,9 @@ function Workspace({ document }: { document: DocumentSummary }) {
   const [dialog, setDialog] = useState<'share' | 'rename' | 'upload' | 'withdraw' | null>(null)
   const rank = RANK[document.my_role]
 
-  const versions = useQuery({
-    queryKey: ['versions', document.id],
-    queryFn: ({ signal }) => listVersions(document.id, signal),
-    meta: { silent: true },
-  })
+  const versions = useQuery(versionsQuery(document.id))
   // Who withdrew a version: the record keeps their id; the member list or the session names them.
-  const members = useQuery({
-    queryKey: ['members', document.id],
-    queryFn: ({ signal }) => listMembers(document.id, signal),
-    meta: { silent: true },
-  })
+  const members = useQuery(membersQuery(document.id))
 
   const all = [...(versions.data ?? [])].reverse() // newest first
   const live = all.filter((v) => !v.is_deleted)

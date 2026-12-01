@@ -9,7 +9,7 @@ import { ApiError } from '@/api/client'
 import {
   addMember,
   changeRole,
-  listMembers,
+  membersQuery,
   removeMember,
   renameDocument,
   uploadVersion,
@@ -249,11 +249,7 @@ function People({ document, me, owner, onLeft }: { document: DocumentSummary; me
   const id = useId()
   const navigate = useNavigate()
   const refresh = useRefresh(document.id)
-  const members = useQuery({
-    queryKey: ['members', document.id],
-    queryFn: ({ signal }) => listMembers(document.id, signal),
-    meta: { silent: true },
-  })
+  const members = useQuery(membersQuery(document.id))
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('viewer')
   const [emailError, setEmailError] = useState<string>()

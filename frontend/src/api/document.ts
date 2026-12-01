@@ -1,3 +1,5 @@
+import { queryOptions } from '@tanstack/react-query'
+
 import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 
@@ -24,6 +26,21 @@ export const getDocument = (id: number, signal?: AbortSignal) =>
 /** Every version, withdrawn ones included: they stay on the record. */
 export const listVersions = (id: number, signal?: AbortSignal) =>
   api<VersionSummary[]>(`${base(id)}/versions?include_deleted=true`, { signal })
+
+// The page and the route's prefetch (routes.tsx) read the same cache entries through these.
+// Fresh for a few seconds, so the page uses a prefetched answer instead of asking again on mount
+// (with the default of 0 it fetched versions and members twice). Every change to a document
+// invalidates these explicitly, which ignores staleTime. Silent: the page shows its own failures.
+const shared = { staleTime: 10_000, meta: { silent: true } } as const
+
+export const documentQuery = (id: number) =>
+  queryOptions({ queryKey: ['document', id], queryFn: ({ signal }) => getDocument(id, signal), ...shared })
+
+export const versionsQuery = (id: number) =>
+  queryOptions({ queryKey: ['versions', id], queryFn: ({ signal }) => listVersions(id, signal), ...shared })
+
+export const membersQuery = (id: number) =>
+  queryOptions({ queryKey: ['members', id], queryFn: ({ signal }) => listMembers(id, signal), ...shared })
 
 export const getVersion = (id: number, n: number, signal?: AbortSignal) =>
   api<Version>(`${base(id)}/versions/${n}`, { signal })

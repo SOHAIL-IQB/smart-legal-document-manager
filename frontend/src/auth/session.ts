@@ -1,4 +1,4 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 
 import { api, ApiError } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -36,12 +36,15 @@ export function endSession(client: QueryClient) {
   client.setQueryData(sessionKey, null)
 }
 
+/** Shared by useSession and the routes' prefetch (routes.tsx). */
+export const sessionQuery = queryOptions({
+  queryKey: sessionKey,
+  queryFn: ({ signal }) => fetchSession(signal),
+  staleTime: 60_000,
+  retry: false,
+  meta: { silent: true }, // the guard shows its own state; no toast for a signed-out visitor
+})
+
 export function useSession() {
-  return useQuery({
-    queryKey: sessionKey,
-    queryFn: ({ signal }) => fetchSession(signal),
-    staleTime: 60_000,
-    retry: false,
-    meta: { silent: true }, // the guard shows its own state; no toast for a signed-out visitor
-  })
+  return useQuery(sessionQuery)
 }

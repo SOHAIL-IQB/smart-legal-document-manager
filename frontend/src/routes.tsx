@@ -1,6 +1,10 @@
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import type { QueryClient } from '@tanstack/react-query'
+import { createBrowserRouter, type LoaderFunctionArgs, type RouteObject } from 'react-router'
 
+import { documentQuery, membersQuery, versionsQuery } from '@/api/document'
 import { RequireAuth } from '@/auth/RequireAuth'
+import { sessionQuery } from '@/auth/session'
+import { queryClient } from '@/lib/appQueryClient'
 import { Landing } from '@/pages/Landing'
 import { NotFound } from '@/pages/NotFound'
 
@@ -12,7 +16,37 @@ const loading = (
   </p>
 )
 
-export const routes: RouteObject[] = [
+// Requests started early, returning at once (Phase 10 V4). The session check waited for every
+// lazy chunk, and a document's own requests then waited for it and for each other. Nothing waits on
+// these: the pages read the same cache entries and show their own loading and failures.
+
+/** At startup (main.tsx), in parallel with the page's code. Not a root loader: that would hold
+ *  every page's first render, the landing page's too, until the router had run it. */
+export function prefetchSession(client: QueryClient) {
+  void client.prefetchQuery(sessionQuery)
+}
+
+/** A route loader runs in parallel with its route's `lazy` code:
+ *  https://reactrouter.com/start/data/route-object#loader */
+function prefetchDocument(client: QueryClient) {
+  return ({ params }: LoaderFunctionArgs) => {
+    const id = Number(params.documentId)
+    if (Number.isInteger(id) && id > 0) {
+      client
+        .ensureQueryData(sessionQuery)
+        .then((user) => {
+          if (!user) return // signed out: nothing to ask, and a 401 would only reach the console
+          void client.prefetchQuery(documentQuery(id))
+          void client.prefetchQuery(versionsQuery(id))
+          void client.prefetchQuery(membersQuery(id))
+        })
+        .catch(() => {}) // the guard shows a failed session check itself
+    }
+    return null
+  }
+}
+
+export const createRoutes = (client: QueryClient): RouteObject[] => [
   {
     // One fallback for every lazy page opened directly:
     // https://reactrouter.com/start/data/route-object#hydratefallback
@@ -36,6 +70,7 @@ export const routes: RouteObject[] = [
               },
               {
                 path: '/documents/:documentId',
+                loader: prefetchDocument(client),
                 lazy: async () => ({ Component: (await import('@/pages/DocumentPage')).DocumentPage }),
               },
               {
@@ -54,6 +89,8 @@ export const routes: RouteObject[] = [
     ],
   },
 ]
+
+export const routes = createRoutes(queryClient)
 
 // Created once, outside the React tree, as the docs require:
 // https://reactrouter.com/start/data/installation
