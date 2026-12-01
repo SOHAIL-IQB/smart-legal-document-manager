@@ -1159,6 +1159,12 @@ export interface components {
             email: string;
             /** Id */
             id: number;
+            /**
+             * Is Demo
+             * @description True for an account in a private demo workspace.
+             * @default false
+             */
+            is_demo: boolean;
             /** Name */
             name: string;
         };

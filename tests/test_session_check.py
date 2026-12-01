@@ -73,3 +73,16 @@ def test_an_expired_demo_workspace_counts_as_signed_out(client):
         db.get(DemoWorkspace, body["workspace"]["id"]).expires_at = utcnow() - timedelta(minutes=1)
         db.commit()
     assert client.get(SESSION, headers=headers).json() == {"user": None}
+
+
+def test_the_user_says_whether_it_is_a_demo_account(client, alice):
+    """Phase 10 V1: the frontend asks for the demo workspace only for demo accounts; asking for
+    every account gave members a 404, which browsers log as a console error."""
+    assert client.get(SESSION, headers=alice.headers).json()["user"]["is_demo"] is False
+    assert client.get("/api/auth/me", headers=alice.headers).json()["is_demo"] is False
+
+    body = client.post("/api/demo/workspaces", headers=CSRF).json()
+    assert body["user"]["is_demo"] is True
+    headers = {"Authorization": f"Bearer {body['access_token']}"}
+    assert client.get(SESSION, headers=headers).json()["user"]["is_demo"] is True
+    assert client.get("/api/auth/me", headers=headers).json()["is_demo"] is True

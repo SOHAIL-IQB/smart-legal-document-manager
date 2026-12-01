@@ -1618,6 +1618,12 @@
             "title": "Id",
             "type": "integer"
           },
+          "is_demo": {
+            "default": false,
+            "description": "True for an account in a private demo workspace.",
+            "title": "Is Demo",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"

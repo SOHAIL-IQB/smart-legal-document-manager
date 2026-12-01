@@ -72,8 +72,13 @@ def create_workspace(request: Request, response: Response, db: DbSession) -> Dem
     created = demo_service.create_workspace(db)
     log_event("demo_workspace_created", workspace_id=created.workspace.id)
     session = start_session(response, created.accounts[0])
+    # Pass the session's own models: dumping and re-reading them would lose is_demo, which is read
+    # from the account's workspace link.
     return DemoWorkspaceResponse(
-        **session.model_dump(),
+        user=session.user,
+        access_token=session.access_token,
+        token_type=session.token_type,
+        expires_in=session.expires_in,
         workspace=DemoWorkspaceInfo(
             id=created.workspace.id, expires_at=created.workspace.expires_at
         ),

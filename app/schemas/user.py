@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 from app.schemas.common import NoNul
 
@@ -28,6 +28,18 @@ class UserResponse(BaseModel):
     name: str
     email: EmailStr
     created_at: datetime
+    # Read from the account's demo workspace link, so the frontend asks for a workspace only when
+    # there is one (a member asking got a 404, logged by browsers as a console error).
+    is_demo: bool = Field(
+        default=False,
+        validation_alias="demo_workspace_id",
+        description="True for an account in a private demo workspace.",
+    )
+
+    @field_validator("is_demo", mode="before")
+    @classmethod
+    def _in_a_demo_workspace(cls, workspace_id: int | None) -> bool:
+        return workspace_id is not None
 
 
 class SessionResponse(BaseModel):

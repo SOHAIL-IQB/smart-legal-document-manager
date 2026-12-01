@@ -11,7 +11,8 @@ export function openDemoWorkspace(): Promise<DemoWorkspace> {
 export type CurrentWorkspace = components['schemas']['CurrentWorkspaceResponse']
 export type AuthResponse = components['schemas']['AuthResponse']
 
-/** The signed-in demo account's workspace and its people (404 for a real account). */
+/** The signed-in demo account's workspace and its people. Ask only when the session's user is a
+ *  demo account (`is_demo`): any other account gets a 404. */
 export function currentWorkspace(signal?: AbortSignal): Promise<CurrentWorkspace> {
   return api<CurrentWorkspace>('/demo/workspaces/current', { signal })
 }

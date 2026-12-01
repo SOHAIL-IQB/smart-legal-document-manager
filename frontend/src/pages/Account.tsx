@@ -22,7 +22,7 @@ export function Account() {
   const workspace = useQuery({
     queryKey: ['demo-workspace', user?.id],
     queryFn: ({ signal }) => currentWorkspace(signal),
-    enabled: Boolean(user),
+    enabled: Boolean(user?.is_demo), // members have none, and asking got a 404
     retry: false,
     meta: { silent: true },
   })

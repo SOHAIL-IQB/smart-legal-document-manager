@@ -11,7 +11,7 @@ import { Documents } from './Documents'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const asha = { id: 1, name: 'Asha Rao', email: 'asha@demo.example', created_at: '2026-11-27T00:00:00Z' }
+const asha = { id: 1, name: 'Asha Rao', email: 'asha@demo.example', created_at: '2026-11-27T00:00:00Z', is_demo: true }
 const ben = { id: 2, name: 'Ben Carter', email: 'ben@demo.example', created_at: '2026-11-27T00:00:00Z' }
 const HOUR = 3600_000
 

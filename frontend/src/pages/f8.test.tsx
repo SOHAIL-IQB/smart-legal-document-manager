@@ -17,7 +17,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const asha = { id: 1, name: 'Asha Rao', email: 'asha@example.com', created_at: '2026-11-01T09:00:00Z' }
+const asha = { id: 1, name: 'Asha Rao', email: 'asha@example.com', created_at: '2026-11-01T09:00:00Z', is_demo: false }
 const HOUR = 3600_000
 const ago = (h: number) => new Date(Date.now() - h * HOUR).toISOString()
 
@@ -62,7 +62,7 @@ function fakeApi({ demo = false } = {}) {
       calls.push({ method, url, body })
       const u = new URL(url, 'http://x')
       const path = u.pathname
-      if (path === '/api/auth/session') return json({ user: asha })
+      if (path === '/api/auth/session') return json({ user: { ...asha, is_demo: demo } })
       if (path === '/api/demo/workspaces/current') {
         return demo
           ? json({ workspace: { id: 5, expires_at: new Date(Date.now() + 20 * HOUR).toISOString() }, accounts: [] })
@@ -111,9 +111,9 @@ function fakeApi({ demo = false } = {}) {
   return { calls, state }
 }
 
-function renderAt(path: string, { signedIn = true } = {}) {
+function renderAt(path: string, { signedIn = true, demo = false } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(sessionKey, signedIn ? asha : null)
+  client.setQueryData(sessionKey, signedIn ? { ...asha, is_demo: demo } : null)
   const router = createMemoryRouter(
     [
       {
@@ -265,10 +265,20 @@ test('a deleted account signs out and leaves for the start', async () => {
 
 test('a demo account explains that its workspace deletes itself', async () => {
   fakeApi({ demo: true })
-  renderAt('/account')
+  renderAt('/account', { demo: true })
   expect(await screen.findByText(/deleted with its workspace/i)).toBeTruthy()
   expect(screen.queryByLabelText('Password', { exact: true })).toBeNull()
   expect(screen.getByRole('button', { name: 'Download your data' })).toBeTruthy()
+})
+
+test('a member is never asked about a demo workspace: no request, so no 404 in the console', async () => {
+  const { calls } = fakeApi()
+  const { user } = renderAt('/account')
+  expect(await screen.findByRole('heading', { level: 1, name: 'Account.' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: /Asha Rao/ })) // the account menu
+  expect(await screen.findByRole('menuitem', { name: 'Sign out' })).toBeTruthy()
+  expect(calls.filter((c) => c.url.startsWith('/api/demo/'))).toEqual([])
+  expect(screen.getByLabelText('Password', { exact: true })).toBeTruthy() // the member's deletion form
 })
 
 // --- the 404 ---------------------------------------------------------------------------------

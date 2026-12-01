@@ -15,11 +15,11 @@ export function AccountMenu() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  // 404 for a real account: then there is simply no switch to offer.
+  // Only a demo account has a workspace to switch within; asking for any other got a 404.
   const workspace = useQuery({
     queryKey: ['demo-workspace', user?.id],
     queryFn: ({ signal }) => currentWorkspace(signal),
-    enabled: Boolean(user),
+    enabled: Boolean(user?.is_demo),
     retry: false,
     staleTime: 5 * 60_000,
     meta: { silent: true },
