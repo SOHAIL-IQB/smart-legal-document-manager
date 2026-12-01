@@ -194,6 +194,21 @@ test('pages of 20, with the range and Previous and Next', async () => {
   expect(screen.getByRole('button', { name: 'Next page' }).hasAttribute('disabled')).toBe(true)
 })
 
+test('past the last page (an old link, or the last item on a page went) it shows the last page', async () => {
+  const calls = stubApi((url) => {
+    if (!url.startsWith('/api/documents?')) return undefined
+    const offset = Number(new URL(url, 'http://x').searchParams.get('offset'))
+    const items = offset >= 25 ? [] : Array.from({ length: offset === 20 ? 5 : 20 }, (_, i) => doc(offset + i + 1, `Contract ${offset + i + 1}`))
+    return json({ items, total: 25, limit: 20, offset })
+  })
+  const { router } = renderAt('/documents?page=9')
+  expect(await screen.findByText('21–25 of 25')).toBeTruthy()
+  expect(screen.queryByText('No documents yet.')).toBeNull()
+  expect(router.state.location.search).toBe('?page=2')
+  expect(router.state.historyAction).toBe('REPLACE') // Back doesn't return to the empty page
+  expect(lastList(calls).get('offset')).toBe('20')
+})
+
 test('empty: a first document is offered; a search with no match can be cleared', async () => {
   stubApi(() => undefined)
   const { router, user } = renderAt()

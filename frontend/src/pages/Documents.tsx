@@ -41,7 +41,7 @@ function useRegisterParams() {
   }
 
   /** Change the view; anything but a page change goes back to the first page. */
-  function update(next: Partial<typeof view>) {
+  function update(next: Partial<typeof view>, { correct = false } = {}) {
     const merged = { ...view, page: 1, ...next }
     const out = new URLSearchParams()
     if (merged.q) out.set('q', merged.q)
@@ -52,7 +52,8 @@ function useRegisterParams() {
       out.set('order', order)
     }
     if (merged.page > 1) out.set('page', String(merged.page))
-    setParams(out, { replace: 'q' in next && !('page' in next) })
+    // A correction (a page past the end) replaces the address, so Back skips the empty page.
+    setParams(out, { replace: correct || ('q' in next && !('page' in next)) })
   }
   return { view, update }
 }
@@ -80,6 +81,15 @@ export function Documents() {
     placeholderData: keepPreviousData,
     meta: { silent: true }, // the register shows its own error
   })
+
+  // Past the end (an old link, or the last item on this page was deleted or shared away): show the
+  // last page, not "No documents yet." with a range like "81–80 of 25".
+  const pastTheEnd = list.data && !list.isPlaceholderData && list.data.total > 0 && offset >= list.data.total
+  const lastPage = Math.ceil((list.data?.total ?? 0) / PAGE_SIZE)
+  const toLastPage = useEffectEvent(() => update({ page: lastPage }, { correct: true }))
+  useEffect(() => {
+    if (pastTheEnd) toLastPage()
+  }, [pastTheEnd])
 
   return (
     <main className="documents">
