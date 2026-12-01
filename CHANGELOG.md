@@ -97,6 +97,12 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
   returned instead.
 - The data export downloads as `inkstep-export-<user id>-<date>.json`, so it is recognizable among
   other downloads.
+- **Landing page:**
+  - choosing a version in the fold column folds the sheet once, straight to it; before, it folded
+    through every version between, flashing each one's text for a moment. Replay still pauses on
+    each version.
+  - fixed: after a click on the fold column, the sheet's text could disappear until the page was
+    reloaded. A timer left running brought back a cancelled fold and held the text panel edge-on.
 - Closing a dialog (share, rename, upload, withdraw, new document, the ⌘K palette) gives focus back
   to whatever opened it; before, focus fell to the page and keyboard users lost their place.
 - Frontend tests cover the version margin, the comparison and the share dialog on their own, and

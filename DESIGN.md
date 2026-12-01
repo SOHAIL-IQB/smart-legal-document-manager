@@ -140,7 +140,7 @@ A contract is one uncut sheet of paper. Every version is a numbered fold, and th
 
 The material is paper and ink, never screen chrome. Divisions are crease lines, not boxes or gaps. Overlays are slips of washi laid on the page, square-cornered with a warm paper shadow. Type is a quiet humanist sans, light and large on the sheet, plain and readable on the ground. Colour is spent with discipline: vermilion owns the sheet and large type, a deeper ink red carries every small red mark, and one gold dot marks what is current.
 
-Motion is folding. One fold at a time, rotating on its crease with paper weight; nothing slides into place. Under reduced motion every state swaps directly.
+Motion is folding. One fold at a time, rotating on its crease with paper weight; nothing slides into place. A chosen version is reached in a single fold; only Replay walks through the versions between, pausing on each. Under reduced motion every state swaps directly.
 
 **Key Characteristics:**
 - One sheet, three faces: vermilion face, cream ground, washi underside, each with its own grain.
@@ -301,7 +301,7 @@ One fold at a time, each panel rotating on its crease axis: about 420ms (`--dura
 - **Do** lay dialogs, menus, palettes, dropzones, toasts and tags on the page as square washi slips with grain and a warm brown shadow.
 - **Do** underline every control in words in Ink Vermilion at rest.
 - **Do** set compared numbers in lining tabular figures.
-- **Do** move by folding on a crease, one fold at a time (about 420ms, `--ease-paper`), and swap states directly under reduced motion.
+- **Do** move by folding on a crease, one fold at a time (about 420ms, `--ease-paper`), straight to the chosen state, and swap states directly under reduced motion.
 
 ### Don't:
 - **Don't** set text under 24px on Sheet Vermilion, or use Sheet Vermilion for small red text.

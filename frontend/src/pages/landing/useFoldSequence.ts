@@ -18,21 +18,25 @@ const LIFT: Keyframe[] = [
 const LAY: Keyframe[] = [...LIFT].reverse()
 
 /** Resolves when the animations finish, or after their time anyway: a page that isn't rendering
- *  (a hidden tab) doesn't advance animations, and a fold must never leave a panel on its edge. */
+ *  (a hidden tab) doesn't advance animations, and a fold must never leave a panel on its edge.
+ *  The deadline is cleared once they settle (finish or are cancelled). Left running, it called
+ *  finish() on a lift already cancelled, which brings it back; its `fill: 'forwards'` then held the
+ *  panel edge-on, and the sheet's text vanished until the page was reloaded. */
 function settled(animations: Animation[]): Promise<unknown> {
-  const finished = Promise.all(animations.map((a) => a.finished))
-  const deadline = new Promise<void>((resolve) =>
-    window.setTimeout(() => {
+  let deadline = 0
+  const finished = Promise.all(animations.map((a) => a.finished)).finally(() => window.clearTimeout(deadline))
+  const late = new Promise<void>((resolve) => {
+    deadline = window.setTimeout(() => {
       animations.forEach((a) => a.finish())
       resolve()
-    }, HALF + 250),
-  )
-  return Promise.race([finished, deadline])
+    }, HALF + 250)
+  })
+  return Promise.race([finished, late])
 }
 
 export type FoldSequence = {
   shown: number // the fold on the sheet now
-  target: number // the fold asked for; the sheet steps toward it
+  target: number // the fold asked for; the sheet folds to it
   playing: boolean
   moved: boolean // whether the sheet has folded since the page opened
   choose: (fold: number) => void
@@ -51,7 +55,9 @@ export function useFoldSequence(reduced: boolean, panels: () => HTMLElement[]): 
 
   useEffect(() => {
     if (busy.current || shown === target) return
-    const next = shown + Math.sign(target - shown)
+    // A chosen fold is reached in one fold: passing through the folds between flashed each of
+    // their texts for a moment. Replay asks for one fold at a time, so it still walks them.
+    const next = target
     const visible = panels().filter((el) => typeof el.animate === 'function' && el.offsetParent)
     if (reduced || visible.length === 0 || document.hidden) {
       const id = window.setTimeout(() => setShown(next), 0) // states swap directly

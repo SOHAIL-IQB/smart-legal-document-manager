@@ -87,6 +87,63 @@ function motionAllowed() {
   }))
 }
 
+/** jsdom has no Web Animations, so the sheet would always swap directly. This stands in for
+ *  element.animate with the rules the fold relies on, including the one that caused a blank sheet:
+ *  finish() on a cancelled animation brings it back, and `fill: 'forwards'` then holds its end. */
+class FakeAnimation {
+  playState: AnimationPlayState = 'running'
+  finished: Promise<FakeAnimation>
+  private settle!: { resolve: (a: FakeAnimation) => void; reject: (e: unknown) => void }
+  private timer: ReturnType<typeof setTimeout>
+  readonly target: Element
+  readonly fill: string | undefined
+
+  constructor(target: Element, fill: string | undefined, duration: number) {
+    this.target = target
+    this.fill = fill
+    this.finished = new Promise((resolve, reject) => (this.settle = { resolve, reject }))
+    this.finished.catch(() => {})
+    this.timer = setTimeout(() => this.finish(), duration)
+  }
+
+  finish() {
+    clearTimeout(this.timer)
+    this.playState = 'finished'
+    this.settle.resolve(this)
+  }
+
+  cancel() {
+    clearTimeout(this.timer)
+    if (this.playState !== 'idle') this.settle.reject(new DOMException('cancelled', 'AbortError'))
+    this.playState = 'idle'
+    this.finished = new Promise((resolve, reject) => (this.settle = { resolve, reject }))
+    this.finished.catch(() => {})
+  }
+}
+
+function fakeAnimations() {
+  const started: FakeAnimation[] = []
+  vi.stubGlobal('Animation', FakeAnimation)
+  vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body)
+  HTMLElement.prototype.animate = function (_keyframes, options) {
+    const { duration = 0, fill } = (options ?? {}) as KeyframeAnimationOptions
+    const animation = new FakeAnimation(this, fill, Number(duration))
+    started.push(animation)
+    return animation as unknown as Animation
+  }
+  return {
+    lifts: (el: Element) => started.filter((a) => a.target === el && a.fill === 'forwards'),
+    /** Animations still holding their end on `el`: a lift held there leaves the panel on its edge. */
+    holding: (el: Element) =>
+      started.filter((a) => a.target === el && (a.playState === 'running' || (a.playState === 'finished' && a.fill === 'forwards'))),
+  }
+}
+
+afterEach(() => {
+  delete (HTMLElement.prototype as Partial<HTMLElement>).animate
+  vi.restoreAllMocks()
+})
+
 test('the first viewport says what it is and offers the demo', async () => {
   stubApi()
   renderLanding()
@@ -157,7 +214,7 @@ test('the keys move through the folds, and each shows its own change', async () 
   expect(slider.getAttribute('aria-valuenow')).toBe('4')
 })
 
-test('the sheet folds one fold at a time and shows the clause each fold changes', async () => {
+test('a chosen fold is reached in one fold, not through the ones between, and shows its clause', async () => {
   vi.useFakeTimers()
   stubApi()
   renderLanding()
@@ -170,7 +227,7 @@ test('the sheet folds one fold at a time and shows the clause each fold changes'
     })
     if (seen.at(-1) !== shownRow()) seen.push(shownRow())
   }
-  expect(seen).toEqual(['04', '03', '02', '01'])
+  expect(seen).toEqual(['04', '01'])
   expect(sheetClause().getByText(/^3\. Service Levels/)).toBeTruthy()
   expect(sheetClause().queryByText(/Limitation of Liability/)).toBeNull()
 
@@ -224,6 +281,45 @@ test('choosing a fold stops the replay where the visitor chose', async () => {
   await settle(500, 20)
   expect(screen.getByRole('slider').getAttribute('aria-valuenow')).toBe('3')
   expect(screen.getByRole('button', { name: 'Replay the history' })).toBeTruthy()
+})
+
+test('with motion, a chosen fold turns the panels once, and they lie flat afterwards', async () => {
+  vi.useFakeTimers()
+  motionAllowed()
+  const animations = fakeAnimations()
+  stubApi()
+  renderLanding()
+  const panels = [screen.getByRole('figure'), document.querySelector('.hero__excerpt')!]
+
+  fireEvent.keyDown(screen.getByRole('slider'), { key: 'Home' }) // 04 to 01: one fold, not three
+  await settle(50, 40)
+  expect(sheetClause().getByText(/^3\. Service Levels/)).toBeTruthy()
+  for (const panel of panels) {
+    expect(animations.lifts(panel)).toHaveLength(1)
+    expect(animations.holding(panel)).toEqual([]) // nothing left holding a panel on its edge
+  }
+
+  fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowDown' })
+  await settle(50, 40)
+  for (const panel of panels) expect(animations.holding(panel)).toEqual([])
+})
+
+test('choosing again while a panel is lifting still leaves the panels flat, on the last choice', async () => {
+  vi.useFakeTimers()
+  motionAllowed()
+  const animations = fakeAnimations()
+  stubApi()
+  renderLanding()
+  const slider = screen.getByRole('slider')
+  const panels = [screen.getByRole('figure'), document.querySelector('.hero__excerpt')!]
+
+  fireEvent.keyDown(slider, { key: 'Home' })
+  await settle(50, 2) // mid-lift
+  fireEvent.keyDown(slider, { key: 'ArrowDown' }) // to 02
+  await settle(50, 40)
+  expect(slider.getAttribute('aria-valuenow')).toBe('2')
+  expect(document.querySelector('.folds__row[data-shown] .folds__number')?.textContent).toBe('02')
+  for (const panel of panels) expect(animations.holding(panel)).toEqual([])
 })
 
 test('changed words glow only after the sheet folds, not when the page opens', async () => {

@@ -2498,3 +2498,77 @@ rendered nothing. A pathless root route now has one `hydrateFallbackElement`: a 
 - uvicorn proxy headers: https://www.uvicorn.org/settings/#http
 - React Router `hydrateFallbackElement`: https://reactrouter.com/start/data/route-object#hydratefallback
 - OWASP HTTP Headers Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
+
+## 042 — 2026-12-01 — Checkpoint review: the landing fold column
+
+**What the owner saw:** clicking 01, 02 or 03 in the landing page's fold column changed the text too
+fast and looked like a glitch. In their screenshot, 01 was selected but the sheet showed no text.
+
+**What I measured** (headless Chromium, 1440×900, the Compose app on :8080, sampled every frame):
+- **The blank sheet, a bug:**
+  - the text panel was left turned edge-on (90°, invisible) and stayed that way until reload;
+  - one click from 04 to 03 left it blank in 13 of 15 runs, 04 to 01 in 0 of 15, and 01 then 03
+    after 500 ms in 15 of 15.
+- **Cause:** `settled()` in `useFoldSequence.ts` has a deadline that forces a fold's animations to
+  end when a hidden tab doesn't run them. It was never cleared.
+  - About 460 ms after a lift started, it called `finish()` on that lift, which the fold had already
+    cancelled.
+  - `finish()` brings a cancelled animation back, and the lift's `fill: 'forwards'` then held the
+    panel edge-on.
+  - Only the step's cleanup cancelling it again afterwards undid that, so the result depended on
+    timing.
+- **The speed:** a click folded through every version between. 04 to 01 was three folds in 1.35 s:
+  - each version in between lay flat for about 0.2 s;
+  - the paragraph changed partway through (clause 4, then clause 3);
+  - the highlight on changed words restarted at each step.
+
+**What changed:**
+- **Folding to a chosen version:** the sheet now folds once, straight to the version chosen. Replay
+  still asks for one version at a time and pauses 1.5 s on each.
+- **`settled()`:** clears its deadline as soon as the animations finish or are cancelled, so it can
+  only finish animations that are still running.
+  - I had also added a second guard: finishing only animations still playing. Either fix alone
+    clears the bug, so no test could fail on the second, and I dropped it rather than keep an
+    untestable guard.
+- **DESIGN.md:** the motion rule now says that a chosen version is reached in a single fold.
+
+**Tests first:**
+- **A stand-in for `element.animate`:** `Landing.test.tsx` now has one. jsdom has none, so every
+  earlier test took the swap-directly path, and the real fold never ran in a test.
+  - The stand-in follows the browser's rules: `finish()` brings back a cancelled animation, and
+    `fill: 'forwards'` holds its end.
+- **New and changed tests, all failing before the fix:**
+  - **New:** with motion, a chosen fold lifts each panel once and leaves none held;
+  - **New:** choosing again mid-lift ends flat, on the last choice;
+  - **Changed:** "the sheet folds one fold at a time" (04, 03, 02, 01) became "reached in one fold"
+    (04, 01). The owner approved that change in behavior, and the clause checks are kept.
+  - Fixing the jump first left the two "held" checks failing on the timer bug alone.
+
+**Deliberate breaks** (in `scratchpad/fe-breaks/frontend`; the real file's hash was the same before
+and after): 2 of 2 caught.
+- Deadline never cleared: 2 tests failed.
+- Stepping through the versions between again: 2 tests failed.
+
+**Real browser, after rebuilding the frontend container:**
+- 04 to 01 is one fold of about 0.4 s.
+- 0 of 90 runs left the sheet blank, across six click patterns, including the two that were 13/15
+  and 15/15.
+- Replay went 04, 01 (at 0.35 s), 02 (1.7 s), 03 (3.6 s), 04 (5.6 s), and ended flat.
+- A drag down the column and back ended flat on 02 with its text.
+- No console errors.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov`: 532 passed, 1 skipped; coverage 98%.
+- Postgres suite: 533 passed.
+- `python scripts/floor_guard.py --base origin/main`: clean.
+- `npm run typecheck`, `npm run lint`: clean. `npm run test:coverage`: 127 passed; coverage
+  91.66 / 85.01 / 89.8 / 93.54, up from 89.19 / 84.36 / 86.78 / 91.44, because the real fold path
+  is now tested. The floors are unchanged.
+- `npm run build`: clean.
+- `python scripts/bundle_budget.py`: 126.6 of 133 kB, and 221.0 of 232 kB.
+
+**Docs followed:**
+- Web Animations, finishing an animation: https://www.w3.org/TR/web-animations-1/#finishing-an-animation-section
+- MDN `Animation.finish()`: https://developer.mozilla.org/en-US/docs/Web/API/Animation/finish
+- TypeScript `erasableSyntaxOnly` (no parameter properties): https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly
