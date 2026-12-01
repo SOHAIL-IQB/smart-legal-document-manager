@@ -2859,3 +2859,77 @@ test-first.
 - TanStack Query prefetching: https://tanstack.com/query/v5/docs/framework/react/guides/prefetching
 - nginx gzip: https://nginx.org/en/docs/http/ngx_http_gzip_module.html
 - Compose ports: https://docs.docker.com/reference/compose-file/services/#ports
+
+## 046 — 2026-12-02 — Phase 10 Slice B: the accessibility audit's findings
+
+The accessibility agent's pass reported 3 High, 5 Medium and 5 Low findings (WCAG 2.2 AA). Each was
+reproduced by a test before the fix.
+
+**High**
+- **H1, a cream focus ring on the cream ground (1:1).**
+- **H3, text areas with no focus mark.**
+- **H2, the sticky version column put focus below the window.** Fixed in d0a09b9:
+  - a sumi ring by default (cream only on vermilion);
+  - a vermilion-ink outline on text areas;
+  - the column scrolls within the window on wide screens, with version links drawing their ring
+    inside it, because the scroll area clipped it (a screenshot showed only one edge).
+  - **New e2e sweep** (`e2e/focus.spec.ts`): Tab through the list, account and document with the
+    editor open, and check that each reached element changes on focus, with an outline of at least
+    3:1 against what's behind it. It found exactly H1 and H3, and the long-history check found H2.
+- **H3, focus fell to `<body>` after actions** (44a5a58). The remedy for each:
+  - save or restore: the version's heading;
+  - withdraw: waits for the refreshed versions, then falls back to the reading heading
+    (`useReturnFocus(fallback)`), because its opener is gone;
+  - Cancel: back to New version;
+  - "N unchanged lines": the table;
+  - Mark read: the notice;
+  - Clear: the search box;
+  - Next/Previous, Mark all read and Share's Add: `aria-disabled` instead of `disabled`.
+
+**Medium**
+- **M1, a refused form left focus on its button.** Five forms now focus the field the error is about,
+  for the API's answers too. `FileDrop` takes a `ref`.
+- **M2, the palette's results were silent.** An sr-only status now says "N documents" or the no-match
+  sentence.
+- **M3, focus on text areas** (with H1, above).
+- **M4, opening a page or the editor left focus behind.**
+  - The editor focuses its text box once loaded.
+  - `usePageFocus` focuses the new page's `main h1` after a path change. It doesn't run on arrival, or
+    when only the query changes.
+- **M5, the editor's status region was hidden while empty.** It now stays in the accessibility tree.
+
+**Low**
+- One `<main>` holding the h1 on sign in, sign up and the 404. Screenshots at both sizes are
+  identical before and after.
+- sr-only headings for Compare and Activity.
+- A skip link as the first stop.
+- The toast area is named "Messages".
+- `ins` and `del` say "added" and "removed" through visually hidden generated content.
+- No sideways scroll at 320 px for a long unbroken word.
+
+**Deliberate breaks: 24 of 24 caught.**
+- **18 unit breaks.** The first try at "withdraw closes before the refresh" survived, because in
+  jsdom the refetch beat the close. The test now delays the refreshed versions by 150 ms, as a
+  network would, and catches it.
+- **6 CSS and structure breaks, behind nginx:** cream ring, text-area outline, column height,
+  hidden status, ins/del words, skip link.
+
+**Flaky tests, found while breaking:**
+- **Unit:** "the signed-in area is behind the guard" failed 2 of 4 full runs, at just over
+  findBy's 1 s, and passed 3 of 3 alone: importing the lazy sign-in page under a parallel run. That
+  one wait now allows 5 s. Then 5 of 5 full runs passed.
+- **E2e:** expectations now wait up to 10 s. A PDF parse and a demo creation timed out at 5 s under
+  load, and passed 12 of 12 alone.
+- No assertion changed (6939df9).
+
+**Also:**
+- My screenshot script wrote two PNGs into the repository root, because I ran it from there. Both
+  were deleted before committing.
+- The owner asked to run the app locally. It is up at http://localhost:8080, opened in the browser
+  pane, with the e2e Compose override that raises only the demo limit.
+
+**Verification** (at 44a5a58):
+- `npm run typecheck`, `npm run lint`: clean, 0 warnings. `npm run test:coverage`: 151 passed;
+  coverage 93.13 / 86.43 / 91.01 / 94.79.
+- `npm run build`: clean. Bundle budget: 127.3 of 133 kB, and 222.2 of 232 kB.
+- `npm run e2e`: 56 passed.
