@@ -1,29 +1,22 @@
-# Smart Legal Document Manager
+# Inkstep
 
-A multi-user document version-control API for legal teams. Every edit is kept as a version,
-any two versions can be compared word by word, and each document is shared with owners, editors
-and viewers. Members are notified of meaningful changes, and every action is recorded in an
-append-only activity log. Contracts can be uploaded as PDF, DOCX or TXT.
+**Version control for contracts.** Inkstep keeps every version of a legal document, compares any
+two word by word, and shares each document with owners, editors and viewers. A withdrawn draft
+stays on the record, and nothing is ever overwritten.
 
-Built with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16 on Python 3.12. The frontend,
-Inkstep, is React and TypeScript in `frontend/`, served by nginx on the same origin as the API.
+[![CI](https://github.com/SOHAIL-IQB/smart-legal-document-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/SOHAIL-IQB/smart-legal-document-manager/actions/workflows/ci.yml)
 
-## Features
+![The landing page: a vermilion sheet folded four times, one fold per version of a sample contract, beside the list of those versions](docs/screenshots/landing.jpg)
 
-- **Version history that can't be rewritten:** numbers are never reused, a deleted version stays
-  in the audit trail, restoring creates a new version, and concurrent saves queue instead of
-  colliding.
-- **Word-level comparison** for a side-by-side view, with change stats and whitespace-only
-  detection.
-- **Sharing with roles** (owner, editor, viewer). Non-members can't even see that a document exists.
-- **Search, filters and pagination** over titles and the latest text.
-- **File upload** (PDF, DOCX, TXT). Parsing runs in a confined worker process.
-- **Notifications and an activity log**, written in the same transaction as the action.
-- **Your data:** export it as JSON, or delete your account.
-- **Operations:** liveness and readiness checks, Prometheus metrics, JSON logs with request IDs,
-  and security headers.
+A full-stack portfolio project:
+- **Backend:** a FastAPI API on PostgreSQL.
+- **Frontend:** a React and TypeScript app designed around one idea, a sheet that keeps every fold.
+- **Serving:** nginx on one origin, with Caddy for HTTPS in production.
 
-## Quick Start
+It began as a backend-only assignment (`v0.1.0`) and was rebuilt in phases, each planned in
+`PLAN.md`, specified in `docs/specs/` and recorded with its evidence in `LOG.md`.
+
+## Try it
 
 Requires Docker.
 
@@ -31,62 +24,116 @@ Requires Docker.
 docker compose up --build -d
 ```
 
-- **The app:** <http://localhost:8080>. Turn the landing page's corner to open a private demo
-  workspace (sample contracts and two other people, deleted after 24 hours), or create an account.
-- **API:** <http://localhost:8080/api>, the same origin as the app. It also answers directly on
-  port 8000, with interactive docs at <http://localhost:8000/api/docs>.
-- **Shared demo accounts** (optional): `docker compose exec api python -m scripts.seed` creates
-  three:
-  - emails `asha@demo.example`, `ben@demo.example` and `chloe@demo.example`;
-  - password `demo password 2026` for all three.
-- A curl walkthrough of every feature: [`USER_GUIDE.md`](USER_GUIDE.md).
-- Stop with `docker compose down`; add `-v` to also delete the database volume.
+Open <http://localhost:8080> and turn the red sheet's corner, "Open your demo workspace".
+- **Your own copy:** you get a private copy of the demo, with four sample contracts, their history,
+  and two other people you can switch to. It's deleted after 24 hours, and no account is needed.
+- **An account of your own:** **Create an account** instead.
+- **Seeded accounts** (optional): `docker compose exec api python -m scripts.seed` creates
+  `asha@demo.example`, `ben@demo.example` and `chloe@demo.example`, password `demo password 2026`.
+- **Stop it:** `docker compose down` (add `-v` to delete the database).
 
-## Architecture
+Guides:
+- [`USER_GUIDE.md`](USER_GUIDE.md) walks through the app, then every API call with `curl`.
+- [`docs/deploy.md`](docs/deploy.md) runs it on a server behind HTTPS.
 
-```text
-browser ──▶ nginx (frontend/, port 8080): the built app; /api forwarded to the API
-curl    ──▶ the API directly (port 8000), or through nginx
-   │  HTTP, JSON under /api
-   ▼
-app/main.py         middleware, outermost first: security headers → request ID + access log
-                    + metrics → CORS → body-size limit
-app/api/routes/     thin routes: parse input, resolve access (app/api/deps.py), call a service
-app/services/       business rules; one transaction per action, including its activity
-                    event and notifications
-app/db/             SQLAlchemy models and session ──▶ PostgreSQL 16 (Alembic: migrations/)
-app/core/           config, errors (one error shape), security, limits, logging, metrics
-app/utils/          diff engine; text extraction ──▶ parse_worker.py in its own process
+## What it does
+
+| | |
+|---|---|
+| ![A contract's page: its versions in the margin, the current one being read](docs/screenshots/document.jpg) | **Every version, in the margin.** Each save is a new version, numbered for good. A withdrawn version stays on the record, marked by a dashed line. A restore adds the old text again as a new version, marked by a double line. Concurrent saves queue instead of colliding. |
+| ![Two versions compared side by side, removed words struck through and added words underlined](docs/screenshots/compare.jpg) | **Compare any two, word by word.** Side by side, removed words struck through and added words underlined. Unchanged stretches fold away, and spacing-only changes are said as such. A 2 MB contract compares in hundredths of a second, with a fixed budget per request. |
+| ![The share dialog: the owner and an editor, and a field to add someone by email as a viewer](docs/screenshots/share.jpg) | **Share with roles.** Owners manage access and can withdraw; editors write, upload and restore; viewers read and compare. Someone without access can't tell a document exists: the answer is 404, not 403. |
+
+Also:
+- **Uploads:** PDF, Word or text, parsed in a confined worker process.
+- **Search and filters**, over titles and the latest text.
+- **Notifications** of meaningful changes, and an **activity log** that is never edited. Both are
+  written in the same transaction as the action.
+- **⌘K to jump** to any document.
+- **Your data:** export it, or delete your account.
+- **A layout for phones:**
+
+<p>
+  <img src="docs/screenshots/landing-phone.jpg" alt="The landing page on a phone" width="270">
+  <img src="docs/screenshots/compare-phone.jpg" alt="A comparison on a phone: each changed line shown as version 1, then version 4" width="270">
+</p>
+
+## How it's built
+
+```mermaid
+flowchart LR
+  browser([Browser])
+  subgraph host [One Docker host]
+    caddy["Caddy<br/>TLS, HTTP/2 and HTTP/3, HSTS<br/>(production only)"]
+    nginx["nginx<br/>the built React app<br/>CSP and security headers<br/>/api forwarded"]
+    api["FastAPI<br/>routes, then services<br/>one transaction per action"]
+    worker["Parse worker<br/>PDF and DOCX, confined<br/>time and memory limits"]
+    db[("PostgreSQL 16")]
+  end
+  browser -->|HTTPS| caddy --> nginx
+  browser -.->|development: :8080| nginx
+  nginx -->|/api| api --> db
+  api --> worker
 ```
 
-Decisions are recorded as ADRs:
-- [0001 — Authentication and authorization](docs/adr/0001-authentication-and-authorization.md):
-  JWT in an `httpOnly` cookie or bearer token, roles, CSRF guard, threat model.
-- [0002 — API contract](docs/adr/0002-api-contract.md): naming, pagination, error shape, status
-  codes, and which writes are safe to retry.
+- **One origin.** The app and the API share one origin, so the `httpOnly` session cookie and the
+  CSRF header work without CORS ([ADR 0003](docs/adr/0003-one-origin-through-nginx.md)).
+- **Forwarded addresses are trusted one hop at a time,** so rate limits see each visitor.
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic, pydantic-settings, PyJWT, Argon2id,
+  pypdf, python-docx.
+- **Frontend** (`frontend/`): React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, React
+  Router, Radix primitives, and its own design world, written down in `DESIGN.md`.
 
-Other records:
+Decisions, each with the alternatives weighed:
+- [0001 Authentication and authorization](docs/adr/0001-authentication-and-authorization.md): a JWT
+  in an `httpOnly` cookie or a bearer token, roles, the CSRF guard, the threat model.
+- [0002 API contract](docs/adr/0002-api-contract.md): naming, pagination, the one error shape, status
+  codes, and which writes are safe to retry.
+- [0003 One origin through nginx](docs/adr/0003-one-origin-through-nginx.md): why the app and the API
+  share an origin, and how each proxy hop is trusted.
+- [0004 Demo workspaces](docs/adr/0004-demo-workspaces.md): a private, expiring copy of the demo for
+  each visitor.
+
+## How it's checked
+
+Every push runs five CI jobs, and [`CONSTRAINTS.md`](CONSTRAINTS.md) holds the bar they enforce:
+
+| Job | What it runs |
+|---|---|
+| backend | ruff; about 540 tests on SQLite, failing below 97.5% coverage (98% now) |
+| backend-postgres | migrations up, down and up with no drift; the whole suite on PostgreSQL 16 |
+| frontend | typecheck, ESLint, about 150 Vitest tests with coverage floors (93% statements now), the build, and a JavaScript budget (127 of 133 kB initial, gzipped) |
+| e2e | Playwright: 29 flows through the whole product in Docker, at a desktop and a phone size, failing on any console error, CSP violation or axe-core violation of WCAG 2.2 AA |
+| security | pip-audit, gitleaks, and a floor guard that fails a change which skips a test, removes an assertion, adds a suppression or lowers a threshold |
+
+Before release, each area also had an independent review: accessibility (WCAG 2.2 AA), security,
+web performance and code. What they found is fixed, with tests (LOG 045–047). Lighthouse, mobile,
+in the production setup behind HTTPS:
+
+| Page | Performance | Accessibility | Best practices | Largest paint |
+|---|---|---|---|---|
+| Landing | 100 | 100 | 100 | 1.70 s |
+| Sign in | 99 | 100 | 100 | 2.02 s |
+| Documents | 99 | 100 | 100 | 2.03 s |
+| A document | 99 | 100 | 100 | 2.08 s |
+
+Every fix starts with a failing test, and every new guard is broken once on purpose to show its
+test fails. The records:
 - `PLAN.md`: the plan.
-- `LOG.md`: what was done, with evidence.
+- `LOG.md`: what was done, with commands and results.
 - `CHANGELOG.md`: what changed.
-- `PERF.md`: performance baseline.
-- `CONSTRAINTS.md`: the enforced quality bar.
 - `docs/specs/`: per-phase specs.
 - `AGENTS.md`: how to work on this repository.
 
 ```text
-app/
-  api/          routes/, deps.py (auth and access), router.py
-  core/         config, errors, headers, limits, logging, metrics, security
-  db/           models.py, session.py
-  schemas/      pydantic request and response models
-  services/     account, activity, documents, members, notifications, users, versions
-  utils/        diff, extract, parse_worker
-migrations/     Alembic versions (each additive, with a tested downgrade)
-frontend/       Inkstep: React, TypeScript, Vite; nginx/ holds the serving config
-scripts/        seed.py, bench.py, floor_guard.py, bundle_budget.py
-tests/          pytest (SQLite by default, Postgres with TEST_DATABASE_URL)
-docs/           adr/, specs/
+app/            the API: api/ (routes, access), core/ (config, errors, security, limits, logging,
+                metrics), db/ (models), schemas/, services/ (business rules), utils/ (diff, parsing)
+migrations/     Alembic, each migration additive with a tested downgrade
+frontend/       Inkstep: src/ (the app), e2e/ (Playwright), nginx/ (serving and security headers)
+deploy/         production: Caddyfile, the database role, nginx behind Caddy, .env.example
+scripts/        seed, purge_demo, bench, floor_guard, bundle_budget, ensure_secret_key
+tests/          pytest (SQLite by default, PostgreSQL with TEST_DATABASE_URL)
+docs/           adr/, specs/, deploy.md, screenshots/
 ```
 
 ## Data Model
@@ -276,14 +323,11 @@ Local development uses Python 3.12 in `.venv` and Postgres from Docker (host por
 | Frontend dev server (API running on 8000) | `cd frontend && npm ci && npm run dev` → <http://localhost:5173> |
 | Frontend checks | `cd frontend && npm run typecheck && npm run lint && npm run test:coverage && npm run build` |
 | JavaScript bundle budget (after the build) | `python scripts/bundle_budget.py` |
+| End-to-end flows (first time: `npx playwright install chromium`) | `docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d`, then `cd frontend && npm run e2e` |
+| Production, behind HTTPS | `docker compose -f docker-compose.prod.yml --env-file deploy/.env up --build -d` ([docs/deploy.md](docs/deploy.md)) |
 
-CI (`.github/workflows/ci.yml`) runs four jobs:
-- lint and the SQLite suite, with the coverage floor of 97.5%;
-- a migration round trip and the full suite on PostgreSQL;
-- the frontend: typecheck, lint, tests with coverage floors, build and the bundle budget;
-- `pip-audit`, `gitleaks` and the floor guard.
-
-The rules each check enforces are in [`CONSTRAINTS.md`](CONSTRAINTS.md).
+CI (`.github/workflows/ci.yml`) runs the five jobs described in "How it's checked" above. The rules
+each check enforces are in [`CONSTRAINTS.md`](CONSTRAINTS.md).
 
 ## Operations
 
@@ -343,21 +387,13 @@ Read from the environment or a local `.env` (see `.env.example`).
 
 ### Deploying
 
-- **Container:** the image runs as a non-root user. It applies migrations on start and serves with
-  `--proxy-headers` and no `Server` header.
-- **Behind a proxy:** set `FORWARDED_ALLOW_IPS` to the proxy's address, so the sign-in rate limit
-  sees real client IPs. Compose does this: nginx has a fixed address (`10.212.84.10` on the
-  `10.212.84.0/24` network), and the API trusts only it. If that range clashes with a local
-  network, change the subnet, nginx's address and `FORWARDED_ALLOW_IPS` together.
-- **The frontend container** (`frontend/Dockerfile`): Node builds the app from the lockfile without
-  install scripts; NGINX's unprivileged image serves it as a non-root user on port 8080, with
-  its own security headers and a CSP (`frontend/nginx/`). Hashed assets are cached for a year,
-  pages are revalidated, and every path that isn't a file is the app. Bodies up to 11 MB reach
-  the API, so its own 10 MB limit answers; larger ones get the same error shape from nginx.
-- **HTTPS:** terminate TLS in front of nginx and set `ENVIRONMENT=production`, which makes the
-  session cookie `Secure` and turns on HSTS for API responses. Add HSTS for the app's pages at the
-  TLS terminator too.
-- **Single process:** the sign-in rate limiter and the parse-slot limit are in memory, per
-  process. Run one worker process, or add a shared store first (ADR 0001).
-- **Memory:** size the container for 4 parse workers of up to 1 GiB each plus the API (about 5 GiB),
-  or lower `PARSE_MAX_CONCURRENT` in `app/utils/extract.py`.
+[`docs/deploy.md`](docs/deploy.md) covers one Docker host behind HTTPS with `docker-compose.prod.yml`:
+- Caddy for TLS, nginx and the API, each trusting forwarded addresses from the hop before it only;
+- a database role that isn't a superuser;
+- backups, updates and the checks to run.
+
+Two limits apply to any deployment:
+- **One API process:** the sign-in rate limiter and the parse-slot limit are kept in memory, per
+  process (ADR 0001).
+- **Memory:** size the API for 4 parse workers of up to 1 GiB each (about 5 GiB), or lower
+  `PARSE_MAX_CONCURRENT` in `app/utils/extract.py`.
