@@ -30,11 +30,15 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 /** One contract: read any version, write the next, compare two, see who did what, share it. */
 export function DocumentPage() {
   const documentId = Number(useParams().documentId)
+  const valid = Number.isInteger(documentId) && documentId > 0
   const document = useQuery({
     queryKey: ['document', documentId],
     queryFn: ({ signal }) => getDocument(documentId, signal),
+    enabled: valid, // `/documents/abc` asked the API for document NaN and showed its 422
     meta: { silent: true },
   })
+
+  if (!valid) return <Unavailable />
 
   if (document.isPending) {
     return (
@@ -53,7 +57,9 @@ export function DocumentPage() {
       </main>
     )
   }
-  return <Workspace document={document.data} />
+  // One workspace per document: kept across documents, a draft (and an open editor or dialog) begun
+  // on one followed the visitor to the next, and Save wrote it into that document's record.
+  return <Workspace key={document.data.id} document={document.data} />
 }
 
 function Unavailable() {
