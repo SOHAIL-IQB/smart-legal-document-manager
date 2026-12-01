@@ -248,6 +248,7 @@ export function ShareDialog({ document, me, open, onOpenChange }: {
 function People({ document, me, owner, onLeft }: { document: DocumentSummary; me: number; owner: boolean; onLeft: () => void }) {
   const id = useId()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const refresh = useRefresh(document.id)
   const members = useQuery(membersQuery(document.id))
   const [email, setEmail] = useState('')
@@ -268,19 +269,26 @@ function People({ document, me, owner, onLeft }: { document: DocumentSummary; me
       }
     },
   })
+  // Silent: the dialog shows their failure itself (below), so it is said once, not also as a toast.
   const update = useMutation({
     mutationFn: ({ member, next }: { member: Member; next: Role }) => changeRole(document.id, member.user_id, next),
+    meta: { silent: true },
     onSuccess: () => refresh(),
   })
   const remove = useMutation({
     mutationFn: (member: Member) => removeMember(document.id, member.user_id),
-    onSuccess: (_, member) => {
-      refresh()
-      if (member.user_id === me) {
-        toast.success('You left the document.')
-        onLeft()
-        navigate('/documents')
+    meta: { silent: true },
+    onSuccess: async (_, member) => {
+      if (member.user_id !== me) return refresh()
+      toast.success('You left the document.')
+      onLeft()
+      // Leave the page first, then forget the document: re-asking while its page was still mounted
+      // got a 404 for each question, which the browser logs as an error.
+      await navigate('/documents', { flushSync: true })
+      for (const key of ['document', 'versions', 'activity', 'members']) {
+        queryClient.removeQueries({ queryKey: [key, document.id] })
       }
+      void queryClient.invalidateQueries({ queryKey: ['documents'] })
     },
   })
 

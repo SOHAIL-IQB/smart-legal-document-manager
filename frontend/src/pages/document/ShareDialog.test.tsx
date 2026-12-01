@@ -1,18 +1,23 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import { toast } from 'sonner'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import type { DocumentSummary, Role } from '@/api/document'
+import { createQueryClient } from '@/lib/queryClient'
 
 import { ShareDialog } from './dialogs'
 
 // The share dialog on its own: a modal that keeps focus inside and gives it back, every control
 // named, and the role selects.
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 type Call = { method: string; url: string; body: unknown }
 
@@ -38,7 +43,13 @@ function fakeApi() {
         }
         return json({ user_id: 2, name: 'Ben Carter', email: body.email, role: body.role, added_at: '2026-11-30T00:00:00Z' }, 201)
       }
-      if (url === '/api/documents/9/members/3' && method === 'PATCH') return json({ ...members[1], role: body.role })
+      if (url === '/api/documents/9/members/3' && method === 'PATCH') {
+        if (body.role === 'editor') {
+          return json({ error: { code: 'forbidden', message: 'A document always keeps one owner.', details: null, request_id: 'r3' } }, 403)
+        }
+        return json({ ...members[1], role: body.role })
+      }
+      if (url === '/api/documents/9/members/1' && method === 'DELETE') return json({ message: 'Left.' })
       return json({ error: { code: 'not_found', message: 'No fake.', details: null, request_id: 'r0' } }, 404)
     }),
   )
@@ -62,10 +73,16 @@ function Harness({ role }: { role: Role }) {
 
 async function openShare(role: Role = 'owner') {
   const calls = fakeApi()
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: '/documents/9', element: <Harness role={role} /> }], {
-    initialEntries: ['/documents/9'],
-  })
+  // The app's own client, so failures reach its one notifier as they would in the app.
+  const client = createQueryClient()
+  client.setDefaultOptions({ queries: { retry: false } })
+  const router = createMemoryRouter(
+    [
+      { path: '/documents/9', element: <Harness role={role} /> },
+      { path: '/documents', element: <p>your documents</p> },
+    ],
+    { initialEntries: ['/documents/9'] },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
@@ -76,7 +93,7 @@ async function openShare(role: Role = 'owner') {
   await user.click(trigger)
   const dialog = await screen.findByRole('dialog')
   await within(dialog).findByRole('list', { name: 'People with access' })
-  return { calls, dialog, trigger, user }
+  return { calls, client, dialog, trigger, user }
 }
 
 test('it is a modal named by its title and described; the page behind it is hidden from assistive tech', async () => {
@@ -168,4 +185,24 @@ test('anyone else sees who has access, read-only, and can leave', async () => {
   expect(within(dialog).queryByRole('textbox')).toBeNull()
   expect(within(dialog).getByText('Viewer')).toBeTruthy()
   expect(within(dialog).getByRole('button', { name: 'Leave this document' })).toBeTruthy()
+})
+
+test('a refused role change is said once, in the dialog, not again as a toast', async () => {
+  const shown = vi.spyOn(toast, 'error')
+  const { dialog, user } = await openShare()
+  await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Role for Chloe Martin' }), 'editor')
+  expect(await within(dialog).findByText('A document always keeps one owner.')).toBeTruthy()
+  expect(shown).not.toHaveBeenCalled()
+})
+
+test('leaving a document goes to the list and asks nothing more about that document', async () => {
+  const { calls, client, dialog, user } = await openShare('viewer')
+  client.setQueryData(['versions', 9], [])
+  await user.click(within(dialog).getByRole('button', { name: 'Leave this document' }))
+  expect(await screen.findByText('your documents')).toBeTruthy()
+  const left = calls.findIndex((c) => c.method === 'DELETE')
+  // Every question about it would now be answered 404, which the browser logs as an error.
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(calls.slice(left + 1).filter((c) => c.url.startsWith('/api/documents/9'))).toEqual([])
+  expect(client.getQueryData(['versions', 9])).toBeUndefined()
 })
