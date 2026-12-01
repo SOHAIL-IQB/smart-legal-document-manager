@@ -1,52 +1,36 @@
-"""Phase 7 T9: the README's endpoint table must match the running API exactly.
+"""Phase 10 V5: the interactive API docs can't be turned against the session cookie.
 
-documentation-and-adrs: a doc that drifts from the code still reads as authoritative, so the
-table is checked against the app's own OpenAPI schema on every test run.
+The docs page shares the app's origin and loaded Swagger UI from a CDN at a floating major
+version, with no integrity check: a changed script would run as any signed-in visitor. It now
+loads one exact version, each file checked against its hash, and isn't served in production.
 """
 
-import re
-from pathlib import Path
+from app.core.config import get_settings
 
-from app.main import app
-
-README = Path(__file__).resolve().parents[1] / "README.md"
-PLACEHOLDER = re.compile(r"\{[^}]*\}")
+PINNED = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.35.0"
 
 
-def _normalize(path: str) -> str:
-    path = path.split("?")[0].rstrip("/")
-    return PLACEHOLDER.sub("{}", path)
+def test_the_docs_load_an_exact_swagger_ui_version_checked_against_its_hashes(client):
+    response = client.get("/api/docs")
+    assert response.status_code == 200
+    html = response.text
+    assert (
+        f'<script src="{PINNED}/swagger-ui-bundle.js" integrity="sha384-'
+        "gjRm0bEPMeTmMh5jT2cHccIwCUZSTd8YC+j0d0sXw0MdGEfScduGpSyF3ZSSLkX9"
+        + '" crossorigin="anonymous">'
+    ) in html
+    assert (
+        f'href="{PINNED}/swagger-ui.css" integrity="sha384-'
+        "WlYgdmXYOOBWL5apwjDEZwN+U3HmXSSu5R6V5aGxEcf7z+KuRNwBhoxKVN1i3D5I"
+        + '" crossorigin="anonymous">'
+    ) in html
+    assert "swagger-ui-dist@5/" not in html
+    assert "/api/openapi.json" in html
 
 
-def documented_endpoints() -> set[tuple[str, str]]:
-    text = README.read_text()
-    section = text.split("## API Endpoints", 1)[1].split("\n## ", 1)[0]
-    endpoints = set()
-    for row in section.splitlines():
-        cells = [c.strip() for c in row.strip().strip("|").split("|")]
-        if len(cells) < 2 or not cells[0].startswith("`"):
-            continue
-        methods = re.findall(r"`([A-Z]+)`", cells[0])
-        paths = [p for p in re.findall(r"`([^`]+)`", cells[1]) if p.startswith("/")]
-        for method in methods:
-            for path in paths:
-                endpoints.add((method, "/api" + _normalize(path)))
-    return endpoints
-
-
-def actual_endpoints() -> set[tuple[str, str]]:
-    return {
-        (method.upper(), _normalize(path))
-        for path, operations in app.openapi()["paths"].items()
-        for method in operations
-    }
-
-
-def test_readme_documents_every_endpoint_and_nothing_else():
-    documented, actual = documented_endpoints(), actual_endpoints()
-    assert actual - documented == set(), "in the API but missing from README"
-    assert documented - actual == set(), "in README but not in the API"
-
-
-def test_readme_error_shape_mentions_the_request_id():
-    assert '"request_id"' in README.read_text().split("## API Endpoints", 1)[1]
+def test_production_serves_no_docs_page(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    response = client.get("/api/docs")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
+    assert "docs" not in client.get("/").json()

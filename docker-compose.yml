@@ -6,8 +6,10 @@ services:
       POSTGRES_DB: smart_legal_document_manager
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    # Loopback only: the database user is a superuser with the default password, so it must not be
+    # reachable from the network (Phase 10 security audit).
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -25,12 +27,18 @@ services:
     environment:
       ENVIRONMENT: development
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/smart_legal_document_manager
-      CORS_ORIGINS: '["http://localhost:5173"]'
+      # No cross-origin access: the app reaches the API through nginx, and the Vite dev server through
+      # its proxy, both on the page's own origin. Allowing :5173 with credentials let any app on that
+      # port read a signed-in visitor's documents.
+      CORS_ORIGINS: '[]'
       # Trust X-Forwarded-For from nginx only (its fixed address below), so rate limits see each
       # visitor's own address. Not the whole network: the host reaches port 8000 through it.
       FORWARDED_ALLOW_IPS: 10.212.84.10
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    # This install's session-signing key, created on first start (Dockerfile).
+    volumes:
+      - api_state:/app/state
 
   frontend:
     # The app on one origin: nginx serves the built files and forwards /api to the API.
@@ -39,7 +47,7 @@ services:
     depends_on:
       - api
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     networks:
       default:
         ipv4_address: 10.212.84.10
@@ -53,3 +61,4 @@ networks:
 
 volumes:
   postgres_data:
+  api_state:
