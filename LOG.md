@@ -2695,3 +2695,11 @@ on :5199, against the same API; a baseline run of the unbroken copy passed first
 - WCAG 2.2, Label in Name: https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html
 - React Router `useNavigate` (a promise in data mode): https://reactrouter.com/api/hooks/useNavigate
 - Pydantic validation aliases: https://docs.pydantic.dev/latest/concepts/alias/#validation-alias
+
+**The floor guard, before the push:**
+- It flagged `[assertion-removed]` in `auth.test.tsx`: the old `aria-describedby` check had become
+  the name in the query, which is not an assertion line.
+- Instead of recording an exception, I added `expect(demo.getAttribute('aria-labelledby')).toBeNull()`,
+  which states the rule the fix depends on.
+- Re-adding `aria-labelledby` in the throwaway copy failed that test (1 of 1 caught), and the floor
+  guard is clean.
