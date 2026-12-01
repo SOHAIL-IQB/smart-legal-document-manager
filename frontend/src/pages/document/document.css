@@ -69,9 +69,15 @@
     align-items: start;
   }
 
+  /* Never taller than the window: a long history scrolls inside the column, so whatever the keyboard
+     focuses there is scrolled into view instead of sitting below the screen (WCAG 2.4.11). */
   .workspace__margin {
     position: sticky;
     top: 20px;
+    max-height: calc(100svh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
 }
 
@@ -96,6 +102,11 @@
   padding: 10px 0;
   color: var(--color-sumi);
   text-decoration: none;
+}
+
+/* Drawn inside the link: the column scrolls on wide screens, which clips anything outside it. */
+.versions__link:focus-visible {
+  outline-offset: -2px;
 }
 
 .versions__link:hover .versions__who {

@@ -120,8 +120,15 @@
 }
 
 .tag:focus-visible {
-  outline: 2px solid var(--color-fold);
+  outline: 2px solid var(--color-sumi);
   outline-offset: 2px;
+}
+
+/* On the vermilion header and bands the ring is cream; on the cream ground a cream ring was
+   invisible (1:1, Phase 10 accessibility audit), so the default above is sumi. */
+.app-header .tag:focus-visible,
+.page-band .tag:focus-visible {
+  outline-color: var(--color-fold);
 }
 
 .tag[aria-current='page'] {

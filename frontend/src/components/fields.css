@@ -117,7 +117,10 @@
 }
 
 .field__textarea:focus-visible {
-  outline: none;
+  /* The ink edge the line fields get, drawn around the whole sheet of text: with no outline the
+     caret alone showed focus (Phase 10 accessibility audit). */
+  outline: 2px solid var(--color-vermilion-ink);
+  outline-offset: 2px;
 }
 
 /* A select drawn as a ruled line with a small sumi chevron. */
