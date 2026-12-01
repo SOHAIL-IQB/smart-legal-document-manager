@@ -26,14 +26,18 @@ export function Inbox() {
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="tag" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
+      {/* Named by its content, "Notifications, 2 unread", which starts with the visible word
+          (WCAG 2.5.3). An aria-label over the visible word and count failed axe's check; the
+          spoken name is one phrase so every engine reads it the same. */}
+      <Popover.Trigger className="tag">
         <Bell aria-hidden size={15} />
-        Notifications
+        <span aria-hidden="true">Notifications</span>
         {unread > 0 && (
           <span className="tag__count" aria-hidden="true">
             {unread}
           </span>
         )}
+        <span className="sr-only">{unread ? `Notifications, ${unread} unread` : 'Notifications'}</span>
       </Popover.Trigger>
       <p className="sr-only" aria-live="polite">
         {unread ? `${unread} unread ${unread === 1 ? 'notification' : 'notifications'}` : ''}

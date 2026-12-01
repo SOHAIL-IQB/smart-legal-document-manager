@@ -171,8 +171,10 @@ test('sign in: offers an account and the demo instead', async () => {
   )
   const { user } = renderAt('/sign-in', { from: '/account' })
   expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/sign-up')
-  const demo = screen.getByRole('button', { name: 'Open a demo workspace instead' })
-  expect(demo.getAttribute('aria-describedby')).toBeTruthy()
+  // Named by all its visible text, the note included (WCAG 2.5.3, label in name).
+  const demo = screen.getByRole('button', {
+    name: /^Open a demo workspace instead Private to you, with sample contracts\. Deleted after 24\shours\.$/,
+  })
   await user.click(demo)
   expect(await screen.findByText('the account page')).toBeTruthy()
   expect(calls.some((c) => c.url === '/api/demo/workspaces' && c.init.method === 'POST')).toBe(true)

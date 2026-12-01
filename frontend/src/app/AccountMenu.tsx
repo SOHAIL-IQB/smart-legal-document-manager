@@ -37,8 +37,10 @@ export function AccountMenu() {
 
   const signOut = useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
-    onSuccess: () => {
-      navigate('/', { replace: true })
+    onSuccess: async () => {
+      // Leave first: clearing the session while still on a signed-in page let that page's guard
+      // send the visitor to sign-in before this navigation to the start had finished.
+      await navigate('/', { replace: true })
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
       queryClient.setQueryData(sessionKey, null)
     },
@@ -49,10 +51,13 @@ export function AccountMenu() {
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className="tag app-header__account" aria-label={`Account menu: ${user.name}`}>
+      {/* Named by its content, so the name contains the visible text (WCAG 2.5.3); an aria-label
+          replaced it, and axe found the initial and the name didn't match it. */}
+      <DropdownMenu.Trigger className="tag app-header__account">
         <span className="app-header__initial" aria-hidden="true">
           {user.name.slice(0, 1)}
         </span>
+        <span className="sr-only">Account menu: </span>
         {user.name}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

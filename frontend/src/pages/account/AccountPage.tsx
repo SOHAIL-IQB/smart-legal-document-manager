@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 
 import { returnPath } from '@/auth/returnTo'
@@ -16,7 +16,6 @@ export function AccountPage({ title, children }: Props) {
   const to = returnPath(location.state)
   const session = useSession()
   const demo = useOpenDemo(to)
-  const demoId = useId()
 
   if (session.data) return <Navigate to={to} replace />
 
@@ -42,17 +41,17 @@ export function AccountPage({ title, children }: Props) {
               className="account__demo-button"
               data-pending={demo.isPending || undefined}
               aria-disabled={demo.isPending || undefined}
-              aria-labelledby={`${demoId}-label`}
-              aria-describedby={`${demoId}-note`}
               onClick={() => {
                 if (!demo.isPending) demo.mutate()
               }}
             >
               <span className="account__demo-text">
-                <span id={`${demoId}-label`} className="account__demo-label">
+                {/* The button is named by all of its visible text, its note included (WCAG 2.5.3):
+                    naming it by the first line alone left visible words out of its name. */}
+                <span className="account__demo-label">
                   {demo.isPending ? 'Opening your workspace…' : 'Open a demo workspace instead'}
-                </span>
-                <span id={`${demoId}-note`} className="account__demo-note">
+                </span>{' '}
+                <span className="account__demo-note">
                   Private to you, with sample contracts. Deleted after 24&nbsp;hours.
                 </span>
               </span>

@@ -119,8 +119,10 @@ function DeleteForm() {
   const remove = useMutation({
     mutationFn: () => deleteAccount(password),
     meta: { silent: true },
-    onSuccess: () => {
-      navigate('/', { replace: true })
+    onSuccess: async () => {
+      // Leave first: clearing the session while still on this signed-in page let its guard send
+      // the visitor to sign-in before this navigation to the start had finished.
+      await navigate('/', { replace: true })
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
       queryClient.setQueryData(sessionKey, null)
       toast.success('Your account is deleted.')
