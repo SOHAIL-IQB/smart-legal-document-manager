@@ -2739,3 +2739,9 @@ mirrors timed out (18 kB/s, then "Could not wait for server fd"). The third atte
 - **The `vite preview` copy didn't reproduce the race**, so breaks that depend on timing now run
   behind nginx, as CI does.
 - After the fix: unit tests 128 passed; e2e 38 passed; build and bundle budget unchanged.
+- **Pushed with a floor violation, my error.** My command chain ran `git push` after the floor
+  guard with `;` instead of `&&`, so 8179f69 went out although the guard had flagged
+  `[assertion-removed]` in `account.spec.ts`: `toHaveURL('/')` had become a helper call.
+  - **The fix, as a new commit:** the assertion is back, in front of `expectSettledOnStart`. The
+    guard is clean against 78607b9.
+  - From now on, the push runs only if every check before it passed (one `&&` chain).

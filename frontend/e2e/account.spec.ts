@@ -77,6 +77,7 @@ test('deleting an account: refused while others rely on its documents, then done
   await password.fill(me.password)
   await slowCpu(page) // leaving raced the page's guard on slower devices, as signing out did
   await page.getByRole('button', { name: 'Delete my account' }).click()
+  await expect(page).toHaveURL('/')
   await expectSettledOnStart(page)
 
   // Kai still has the document.
