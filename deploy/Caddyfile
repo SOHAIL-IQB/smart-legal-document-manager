@@ -1,0 +1,13 @@
+# HTTPS in front of Inkstep (docker-compose.prod.yml). Caddy obtains and renews the certificate
+# for SITE_ADDRESS itself: https://caddyserver.com/docs/automatic-https
+# For a trial on one machine, SITE_ADDRESS=inkstep.localhost uses Caddy's own local authority.
+
+{$SITE_ADDRESS} {
+	# The app's pages get HSTS here; the API adds its own in production.
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+	}
+	# nginx compresses already; Caddy passes encoded responses through as they are.
+	reverse_proxy frontend:8080
+}

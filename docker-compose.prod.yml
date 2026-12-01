@@ -1,0 +1,91 @@
+# Inkstep on one Docker host, behind HTTPS (docs/deploy.md). Standalone: not an override of
+# docker-compose.yml, which is for development.
+#
+#   cp deploy/.env.example deploy/.env      # then set every value in it
+#   docker compose -f docker-compose.prod.yml --env-file deploy/.env up --build -d
+#
+# Only Caddy is published. It terminates TLS (HTTP/2 and HTTP/3) and forwards to nginx, which serves
+# the app and forwards /api to the API, all on one origin, as the session cookie and CSRF header
+# require (docs/adr/0003-one-origin-through-nginx.md). Each hop trusts forwarded addresses from
+# the one before it only, by its fixed address on this network.
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      # The API's own role: owns its database, so it can migrate, but is not a superuser.
+      APP_DB_NAME: inkstep
+      APP_DB_USER: inkstep
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in deploy/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d inkstep"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      inside:
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production # Secure cookie, HSTS, no docs page; refuses a weak key or "*" proxies
+      DATABASE_URL: postgresql+psycopg://inkstep:${APP_DB_PASSWORD}@db:5432/inkstep
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in deploy/.env (at least 32 random characters)}
+      CORS_ORIGINS: '[]' # one origin: no cross-origin access is needed
+      FORWARDED_ALLOW_IPS: 10.212.86.10 # nginx alone
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    networks:
+      inside:
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    volumes:
+      # Behind Caddy: take the visitor's address from Caddy, and from no one else.
+      - ./deploy/nginx-edge:/etc/nginx/edge:ro
+    networks:
+      inside:
+        ipv4_address: 10.212.86.10
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in deploy/.env, e.g. inkstep.example.com}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates and their keys
+      - caddy_config:/config
+    networks:
+      inside:
+        ipv4_address: 10.212.86.20
+
+networks:
+  inside:
+    ipam:
+      config:
+        - subnet: 10.212.86.0/24 # fixed, so each hop can trust exactly one address
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
