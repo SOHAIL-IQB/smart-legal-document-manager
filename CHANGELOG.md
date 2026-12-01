@@ -133,6 +133,23 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
   - the account menu, the notifications button and the sign-in page's demo button had accessible
     names that left out text they show (WCAG 2.5.3).
 - `cross-spawn` updated past GHSA-ghv9-86vm-4v8m (a dev-tool dependency).
+- **Independent reviews** of accessibility, security, performance and code before release, each
+  finding fixed with tests (LOG 045–046):
+  - a draft could be saved into another document;
+  - session handling;
+  - the Compose stack's signing key and open ports;
+  - the docs page's CDN script;
+  - compression;
+  - focus and announcements.
+- **Deployment:** `docker-compose.prod.yml` puts Caddy (HTTPS, HTTP/2 and HTTP/3, HSTS) in front of
+  nginx, the API and Postgres. Forwarded addresses are trusted one hop at a time, and the API uses a
+  database role that isn't a superuser. See `docs/deploy.md`.
+- **Fixed:** nginx compresses requests forwarded by a proxy (`gzip_proxied any`). Behind Caddy,
+  pages had been going out uncompressed.
+- **Docs:**
+  - the README is rewritten around the product, with screenshots and a diagram;
+  - ADRs 0003 (one origin through nginx) and 0004 (demo workspaces);
+  - the user guide covers the app.
 
 ### Changed
 

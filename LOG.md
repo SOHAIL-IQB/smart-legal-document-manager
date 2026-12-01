@@ -2933,3 +2933,73 @@ reproduced by a test before the fix.
   coverage 93.13 / 86.43 / 91.01 / 94.79.
 - `npm run build`: clean. Bundle budget: 127.3 of 133 kB, and 222.2 of 232 kB.
 - `npm run e2e`: 56 passed.
+
+## 047 — 2026-12-02 — Phase 10 Slice C: deployment, decisions, the README
+
+**V8, deployment** (5004d55, c8d5b3b):
+- **`docker-compose.prod.yml`:**
+  - Caddy 2.11 (`caddy version`: v2.11.9) terminates TLS in front of nginx, the API and Postgres,
+    and is the only service publishing ports;
+  - the API runs in production mode with `SECRET_KEY` required;
+  - the API connects as `inkstep`, a role that owns its database but isn't a superuser
+    (`deploy/postgres-init/01-app-role.sh`; the migrations need no extensions);
+  - fixed addresses on `10.212.86.0/24`: nginx trusts Caddy through the real_ip module
+    (`deploy/nginx-edge/real-ip.conf`, mounted in production only), and the API trusts nginx. This
+    closes the security audit's M2.
+- **Run locally as `inkstep.localhost`** (secrets kept in the scratchpad). Each check, by command:
+  - **HTTPS:** HTTP/2 200, with `alt-svc: h3` offered.
+  - **Headers:** HSTS and the CSP present.
+  - **Plain HTTP:** a 308 to HTTPS.
+  - **Docs page:** `/api/docs` gives 404.
+  - **Session cookie:** `Secure`.
+  - **Published ports:** only Caddy's.
+  - **Database role:** `inkstep` has `rolsuper=f` and owns its database.
+  - **Visitor address:** nginx's access log records the visitor's address (104.16.3.34, from Docker
+    Desktop).
+- **Break:** without the real-IP snippet (a scratch override with `volumes: !reset []`), nginx
+  recorded `10.212.86.20`, Caddy. Restored, it recorded the visitor again. 1 of 1 caught.
+- **Found by measuring behind Caddy: pages were uncompressed.** The landing page weighed 496 kB
+  against 217 kB direct.
+  - **Cause:** Caddy adds `Via`, and nginx's `gzip_proxied` defaults to off. With `Via`, even the
+    dev nginx sent the entry script at 413,311 B instead of 127,536 B.
+  - **Fix:** `gzip_proxied any`, test-first. An e2e check sends `Via` and expects gzip; it failed at
+    both sizes before.
+- **Lighthouse also found the skip link's `#page` target missing.** Fixed test-first: the page now
+  sits in a focusable `#page`.
+- **Lighthouse 13.6.0, mobile, median of 3, behind HTTPS and HTTP/2:**
+
+  | Page | Perf | A11y | BP | LCP |
+  |---|---|---|---|---|
+  | Landing | 100 | 100 | 100 | 1.70 s |
+  | Sign in | 99 | 100 | 100 | 2.02 s |
+  | /documents | 99 | 100 | 100 | 2.03 s |
+  | A document | 99 | 100 | 100 | 2.08 s |
+
+  - CLS is at most 0.030, and TBT at most 25 ms.
+  - Every page meets the LCP target of 2.5 s, so the deferred chunk grouping and `zod/mini` aren't
+    needed.
+- **The dev stack still serves with the new `include`,** which finds nothing to include there.
+- `docs/deploy.md` covers first start, checks, a local trial, updates, logs, backups, demo purges,
+  metrics, one process and memory. Its `/metrics` note was corrected after checking: through the
+  front it returns the app's page.
+
+**V7, decisions and the guide** (491e1e4):
+- ADR 0003 records one origin through nginx, the trust chain, and Caddy in front.
+- ADR 0004 records the demo workspaces, with the D2 alternatives.
+- `USER_GUIDE.md` gains Part 1 on the app; the curl walkthrough becomes Part 2.
+- Each claim was checked against the code: the account menu's link to /account, the list's status
+  region, `sample_data.py`, and `DEMO_WORKSPACE_HOURS`.
+
+**V6, the README** (12d6cec):
+- Rewritten around the product: what it is and how to try it, three screenshots with what each idea
+  does, the phone layout, a Mermaid diagram, the stack, the four ADRs, how it's checked (five CI
+  jobs, the reviews, Lighthouse) and the layout.
+- The reference sections are kept and updated (e2e and production commands, five CI jobs, deploying
+  through `docs/deploy.md`).
+- **Screenshots:** 7 JPEGs (about 200 kB each) of the seeded app on the dev stack, each looked at;
+  the phone comparison was retaken at its first change.
+- **The diagram** renders in Mermaid 11.12.0 and 12.3.0, as GitHub would show it.
+- `tests/test_api_docs.py` and `test_constraints_sync.py` pass: the endpoint table matches the API.
+
+**V9, the release, waits for the owner's final review (V10).** After it: 1.0.0 in CHANGELOG and
+the API, then the `v1.0.0` tag, pushed.

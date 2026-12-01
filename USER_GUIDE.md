@@ -24,6 +24,8 @@ Start the app with `docker compose up --build -d` (see the README) and open
 
 ### Documents
 
+![The documents list: numbered rows with each document's title, your role, versions, words and last change](docs/screenshots/documents.jpg)
+
 - **The list:** every document you can see, newest change first.
   - Search titles and text with the search box, narrow by **Your role**, and change the order with
     **Sort by**.

@@ -113,6 +113,10 @@ Done means:
 - **If question 2 is answered yes:** the security-auditor and code-reviewer agents do one pass each.
 - Acceptance: no Critical or High finding left open.
 
+**Slice B done 2026-12-02 (LOG 045–046):**
+- Four agent passes, each finding checked and fixed test-first.
+- Lighthouse targets met behind HTTPS in V8 (LOG 047).
+
 ### Slice C — Launch
 
 **V6. README**
@@ -136,6 +140,8 @@ Done means:
 - Depends on question 3. Either way, the deploy notes describe one Docker host behind HTTPS, keeping
   the single origin.
 - Acceptance: following the notes from a clean machine gives a working app.
+
+**V6–V8 done 2026-12-02 (LOG 047).** The production Compose with Caddy was run locally.
 
 **V9. Release**
 - `CHANGELOG.md` moves `[Unreleased]` to `1.0.0` with the date.
