@@ -1,5 +1,11 @@
 import { z } from 'zod'
 
+// No compiled fast path: Zod probes `new Function` for it, and our CSP (script-src 'self', no
+// 'unsafe-eval') blocks the probe, which the browser reports as a violation even though Zod catches
+// it. The forms are small, so the interpreted path costs nothing noticeable. (`jitless`, documented on
+// `$ZodConfig` in zod/v4/core: "Disable JIT schema compilation. Useful in environments that disallow eval.")
+z.config({ jitless: true })
+
 // The API's own limits (app/schemas/user.py), checked here first so mistakes show without a request.
 const isEmail = (value: string) => z.email().safeParse(value).success
 const email = z

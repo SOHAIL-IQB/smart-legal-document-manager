@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
 
-/** Every test fails on a console error or an uncaught exception, unless it allows that one: the
- *  browser logs each 4xx a test causes on purpose (a wrong password, say) as an error. */
+/** Every test fails on a console error, an uncaught exception or a CSP violation, unless it allows
+ *  that one: the browser logs each 4xx a test causes on purpose (a wrong password, say) as an error. */
 type ConsoleErrors = { allow: (pattern: RegExp) => void }
 
 export const test = base.extend<{ consoleErrors: ConsoleErrors }>({
@@ -14,6 +14,13 @@ export const test = base.extend<{ consoleErrors: ConsoleErrors }>({
         if (message.type() === 'error') errors.push(`${message.text()} (${message.location().url})`)
       })
       page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`))
+      // A blocked script or style the code catches never reaches the console by itself, so report
+      // every CSP violation there too (Zod's eval probe was one: LOG 045).
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (e) =>
+          console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI} at ${e.sourceFile}:${e.lineNumber}`),
+        )
+      })
       await use({ allow: (pattern) => allowed.push(pattern) })
       expect(errors.filter((e) => !allowed.some((pattern) => pattern.test(e))), 'console errors').toEqual([])
     },
