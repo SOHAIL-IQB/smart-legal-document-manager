@@ -3003,3 +3003,35 @@ reproduced by a test before the fix.
 
 **V9, the release, waits for the owner's final review (V10).** After it: 1.0.0 in CHANGELOG and
 the API, then the `v1.0.0` tag, pushed.
+
+## 048 — 2026-12-02 — Phase 10 V9 and V10: approved, released as v2.0.0
+
+**V10:** the owner reviewed and approved the release ("Approve, release").
+
+**V9, the number:**
+- **`v1.0.0` already existed,** on GitHub too: a lightweight tag on `e7a380b` (2026-03-17), the
+  original submission, which `CHANGELOG.md` called `0.1.0`.
+- Releasing `v1.0.0` again would have meant moving a published tag, so I asked. The owner chose
+  `v2.0.0`: a major version, which fits the breaking API changes.
+- **The changelog:**
+  - `[Unreleased]` became `[2.0.0] — 2026-12-02`;
+  - `[0.1.0]` became `[1.0.0] — 2026-03-17`, to match the existing tag, with a note;
+  - the README's "(`v0.1.0`)" became `v1.0.0`, and the rebuild is `v2.0.0`.
+- **The API** reports `2.0.0` (`app/core/config.py`), and the OpenAPI snapshot is regenerated.
+- **New test:** `tests/test_release.py` keeps the API's version equal to the newest released version
+  in `CHANGELOG.md`, in settings and in `/api/openapi.json`. Setting the version back to 0.2.0 in the
+  throwaway copy failed it (1 of 1 caught).
+- **Records:**
+  - `PLAN.md`: Phase 10 ticked, with the plan's old split-hosting note replaced by what was built
+    (ADR 0003).
+  - The spec records the renumbering.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov`: 540 passed, 1 skipped; coverage 98%.
+- Postgres suite: 541 passed.
+- `npm run typecheck`, `npm run lint`: clean. `npm run test:coverage`: 151 passed (93.13% statements).
+- `npm run build`: clean. Bundle budget: 127.3 of 133 kB, and 222.2 of 232 kB.
+- The stack was rebuilt; the running API reports 2.0.0. `npm run e2e`: 58 passed.
+
+**After this commit:** push, CI green, then the annotated tag `v2.0.0` on it, pushed.

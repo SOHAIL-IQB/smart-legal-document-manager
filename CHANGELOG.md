@@ -5,10 +5,11 @@ All notable changes to this project. The format follows
 original code (`PLAN.md` §4, `LOG.md` 002); `R1`–`R8` are findings of the backend review
 (`LOG.md` 009).
 
-## [Unreleased]
+## [2.0.0] — 2026-12-02
 
-The rebuild of the original submission (2026-11-22 to 2026-11-24). The API reports version
-`0.2.0`. Not yet tagged.
+The rebuild of the original submission, from 2026-11-22: the API (Phases 1–7), the Inkstep frontend
+(Phases 8–9), and verification and launch (Phase 10). It is a major version because the API changed
+incompatibly: see "Breaking". Tagged `v2.0.0`.
 
 ### Breaking
 
@@ -207,9 +208,9 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
 - **Account deletion** asks for the password again and has its own rate limit. Deleted accounts'
   tokens stop working.
 
-## [0.1.0] — 2026-03-17
+## [1.0.0] — 2026-03-17
 
-The original submission:
+The original submission, tagged `v1.0.0` (earlier entries here called it 0.1.0):
 - a FastAPI backend with documents, versions, a unified-diff comparison and log-only
   notifications;
 - Docker, a CI job that ran pytest on SQLite, a README and a user guide.

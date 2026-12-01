@@ -4,7 +4,7 @@
 > `LOG.md` records **what actually happened**. Every claim in LOG.md must point to evidence
 > (a command run, a test result, a file path). If PLAN and code disagree, stop and reconcile.
 
-> **Resume point (2026-12-01):** Phase 10 spec approved (LOG 043); Slice A done (V0, V1, V2: LOG 044); Slice B done (LOG 045–046); Slice C V6–V8 done (LOG 047): the README, ADRs 0003–0004, the user guide, and the production Compose with Caddy, where every page meets the LCP target. Next: the owner's final review (V10), then the release (V9): 1.0.0 in CHANGELOG and the API, and the `v1.0.0` tag. Before that: Phase 8 (design direction) done and approved: product named Inkstep, visual world the Folding Sequence. **Phase 9 Slice A done (F0–F3) and `GET /auth/session`; Slice B done (F4–F9; finish reviews: ship); Slice C done (F10 tests, F11 CI and constraints, F12 the whole product on one URL with `docker compose up --build`); next: the checkpoint after Slice C, where the owner reviews the built frontend at http://localhost:8080 before Phase 10 (in review: the landing fold fixes, LOG 042).** Details: LOG.md entries 019–042; `docs/specs/phase-9-frontend-build.md`.
+> **Resume point (2026-12-02):** Phase 10 spec approved (LOG 043); Slice A done (V0, V1, V2: LOG 044); Slice B done (LOG 045–046); Slice C V6–V8 done (LOG 047): the README, ADRs 0003–0004, the user guide, and the production Compose with Caddy, where every page meets the LCP target. The owner approved the final review (V10), and V9 released **`v2.0.0`** (LOG 048): `v1.0.0` was already the original submission's tag. Phase 10 is done. Before that: Phase 8 (design direction) done and approved: product named Inkstep, visual world the Folding Sequence. **Phase 9 Slice A done (F0–F3) and `GET /auth/session`; Slice B done (F4–F9; finish reviews: ship); Slice C done (F10 tests, F11 CI and constraints, F12 the whole product on one URL with `docker compose up --build`); next: the checkpoint after Slice C, where the owner reviews the built frontend at http://localhost:8080 before Phase 10 (in review: the landing fold fixes, LOG 042).** Details: LOG.md entries 019–042; `docs/specs/phase-9-frontend-build.md`.
 
 Status legend: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]` blocked
 
@@ -213,13 +213,14 @@ Checkpoints marked ⏸ are where I stop and ask you to review before continuing.
 - [x] Loading / empty / error states for every view
 - [x] Frontend tests (Vitest + Testing Library) for auth, API client, diff view; frontend CI job; Docker Compose with nginx
 
-### Phase 10 — Verification & launch `[~]` (spec: `docs/specs/phase-10-verification-and-launch.md`, approved 2026-12-01)
-- [ ] Browser test every flow end-to-end in the built-in browser; zero console errors
-- [ ] Accessibility audit (accessibility-auditor agent) + fixes
-- [ ] Performance audit (web-performance-auditor agent)
-- [ ] README rewrite with screenshots, architecture diagram, run instructions; ADRs in `docs/adr/`
-- [ ] Deployment notes (Render/Fly for API + Postgres, Vercel/Netlify for frontend)
-- ⏸ **Owner final review; commit/push only on request**
+### Phase 10 — Verification & launch `[x]` (spec: `docs/specs/phase-10-verification-and-launch.md`, approved 2026-12-01; LOG 043–048)
+- [x] Every flow end to end: a Playwright suite in CI, failing on console errors, CSP violations and axe-core (WCAG 2.2 AA)
+- [x] Accessibility audit (accessibility-auditor agent) + fixes
+- [x] Performance audit (web-performance-auditor agent) + fixes; LCP under 2.5 s on every page behind HTTPS
+- [x] Security and code review of the frontend, nginx and Compose (security-auditor, code-reviewer) + fixes
+- [x] README rewrite with screenshots, architecture diagram, run instructions; ADRs 0003–0004 in `docs/adr/`
+- [x] Deployment: one Docker host behind HTTPS with Caddy (`docker-compose.prod.yml`, `docs/deploy.md`). The plan's split hosting (frontend on Vercel or Netlify) was dropped: the session cookie needs one origin (ADR 0003)
+- [x] Owner final review: approved 2026-12-02; released as `v2.0.0`
 
 ## 8. Skill map
 

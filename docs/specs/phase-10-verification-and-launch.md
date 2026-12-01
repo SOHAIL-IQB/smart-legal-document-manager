@@ -143,7 +143,14 @@ Done means:
 
 **V6–V8 done 2026-12-02 (LOG 047).** The production Compose with Caddy was run locally.
 
-**V9. Release**
+**V9. Release, done 2026-12-02 as `2.0.0` (LOG 048).**
+- `v1.0.0` already existed on GitHub, on the original submission (`e7a380b`, which the changelog
+  called 0.1.0).
+- The owner chose `v2.0.0`, a major version for the breaking API changes, and the changelog's 0.1.0
+  became 1.0.0 to match that tag.
+- No published tag was moved.
+
+**V9. Release (as first planned)**
 - `CHANGELOG.md` moves `[Unreleased]` to `1.0.0` with the date.
 - The API reports `1.0.0`.
 - **If question 4 is answered yes:** the commit is tagged `v1.0.0` and pushed.

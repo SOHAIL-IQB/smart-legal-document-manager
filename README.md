@@ -13,7 +13,7 @@ A full-stack portfolio project:
 - **Frontend:** a React and TypeScript app designed around one idea, a sheet that keeps every fold.
 - **Serving:** nginx on one origin, with Caddy for HTTPS in production.
 
-It began as a backend-only assignment (`v0.1.0`) and was rebuilt in phases, each planned in
+It began as a backend-only assignment (`v1.0.0`) and was rebuilt in phases (`v2.0.0`), each planned in
 `PLAN.md`, specified in `docs/specs/` and recorded with its evidence in `LOG.md`.
 
 ## Try it

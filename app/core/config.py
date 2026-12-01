@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Smart Legal Document Manager"
-    app_version: str = "0.2.0"
+    app_version: str = "2.0.0"
     environment: Literal["development", "test", "production"] = "development"
     api_prefix: str = "/api"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
