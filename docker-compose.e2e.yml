@@ -1,0 +1,8 @@
+# For the end-to-end suite only (frontend/e2e), on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d
+# Each run opens a demo workspace per screen size, and the API allows 5 per address an hour, so
+# reruns from one machine would be refused. The limit itself is covered by the backend tests.
+services:
+  api:
+    environment:
+      DEMO_WORKSPACES_PER_IP: 1000

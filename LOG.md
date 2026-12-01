@@ -2703,3 +2703,16 @@ on :5199, against the same API; a baseline run of the unbroken copy passed first
   which states the rule the fix depends on.
 - Re-adding `aria-labelledby` in the throwaway copy failed that test (1 of 1 caught), and the floor
   guard is clean.
+
+**First CI run of the `e2e` job: failed** (the other four jobs passed). Two problems, both fixed:
+1. **The frontend image didn't build.** I had left `tsconfig.e2e.json` out of the image through
+   `.dockerignore`, but `tsconfig.json` references it, and the image's `tsc -b` follows references.
+   - My local image had been built before that exclusion, so I didn't see it.
+   - Now only `e2e/` and the reports are left out. `docker compose build --no-cache frontend` builds.
+2. **Rerunning the suite locally hit the demo limit.** The API allows 5 workspaces per address per
+   hour, and each run opens 2, so the phone flow got 429 on today's sixth workspace.
+   - `docker-compose.e2e.yml` raises `DEMO_WORKSPACES_PER_IP` for the end-to-end stack only. CI,
+     `AGENTS.md` and `CONSTRAINTS.md` use it.
+   - The limit itself stays covered by the backend tests.
+   - The default stack is unchanged.
+- After both fixes: 38 passed against the override stack.

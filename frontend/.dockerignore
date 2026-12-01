@@ -4,8 +4,7 @@ coverage
 *.log
 .vscode
 .DS_Store
+# The end-to-end suite isn't part of the app. Its configs stay: tsconfig.json references them.
 e2e
-playwright.config.ts
-tsconfig.e2e.json
 test-results
 playwright-report

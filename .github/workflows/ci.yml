@@ -156,7 +156,7 @@ jobs:
       - name: Start the product
         working-directory: .
         run: |
-          docker compose up --build -d
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d
           for attempt in $(seq 1 60); do
             curl -sf http://localhost:8080/api/health/ready && exit 0
             sleep 2

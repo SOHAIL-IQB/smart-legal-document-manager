@@ -30,7 +30,7 @@ Read this file first, then `CONSTRAINTS.md`. Do not weaken `CONSTRAINTS.md` to m
 | Floor guard | `python scripts/floor_guard.py --base origin/main` |
 | Frontend | `cd frontend && npm run typecheck && npm run lint && npm run test:coverage && npm run build` |
 | Bundle budget | `python scripts/bundle_budget.py` (after the frontend build) |
-| End to end | `docker compose up --build -d`, then `cd frontend && npm run e2e` (first time: `npx playwright install chromium`) |
+| End to end | `docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d`, then `cd frontend && npm run e2e` (first time: `npx playwright install chromium`) |
 
 ## Layout
 
