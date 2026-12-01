@@ -28,5 +28,7 @@ test('the signed-in area is behind the guard', async () => {
     vi.fn(async () => new Response(JSON.stringify({ user: null }), { status: 200 })),
   )
   renderAt('/account')
-  expect(await screen.findByRole('heading', { level: 1, name: 'Sign in.' })).toBeTruthy()
+  // The sign-in page is loaded lazily: importing it while the whole suite runs in parallel took
+  // just over findBy's default second now and then, failing the test with nothing wrong.
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sign in.' }, { timeout: 5000 })).toBeTruthy()
 })
