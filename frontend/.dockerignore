@@ -4,3 +4,8 @@ coverage
 *.log
 .vscode
 .DS_Store
+e2e
+playwright.config.ts
+tsconfig.e2e.json
+test-results
+playwright-report

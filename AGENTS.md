@@ -30,6 +30,7 @@ Read this file first, then `CONSTRAINTS.md`. Do not weaken `CONSTRAINTS.md` to m
 | Floor guard | `python scripts/floor_guard.py --base origin/main` |
 | Frontend | `cd frontend && npm run typecheck && npm run lint && npm run test:coverage && npm run build` |
 | Bundle budget | `python scripts/bundle_budget.py` (after the frontend build) |
+| End to end | `docker compose up --build -d`, then `cd frontend && npm run e2e` (first time: `npx playwright install chromium`) |
 
 ## Layout
 
@@ -55,7 +56,7 @@ Read this file first, then `CONSTRAINTS.md`. Do not weaken `CONSTRAINTS.md` to m
 
 ## Boundaries
 
-- Always: run lint, both test suites, the frontend checks, the bundle budget and the floor guard
+- Always: run lint, both test suites, the frontend checks, the bundle budget, the end-to-end suite and the floor guard
   before committing; append a numbered entry to `LOG.md` with the commands run and the results
   seen.
 - Ask first: database schema changes outside an approved spec, new dependencies, CI changes, anything

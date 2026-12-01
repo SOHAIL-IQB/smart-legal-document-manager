@@ -121,6 +121,19 @@ The rebuild of the original submission (2026-11-22 to 2026-11-24). The API repor
   - the floor guard also treats `*.test.*` and `*.spec.*` files as tests, and flags `.only`,
     `skipIf`, `todo`, `@ts-expect-error`, `@ts-nocheck` and coverage-ignore comments.
 
+### Changed (Phase 10)
+
+- **End-to-end tests:** every flow runs in Chromium against the whole product (Docker Compose) at
+  a desktop and a phone size, with Playwright. A flow fails on any console error or any axe-core
+  violation of WCAG 2.2 A or AA. A new CI job runs them (`npm run e2e` in `frontend/`).
+- The user in auth responses carries `is_demo`. The app asks for a demo workspace only for demo
+  accounts; members used to get a 404 on every page.
+- **Fixed, found by the end-to-end flows:**
+  - signing out, or deleting an account, sent the visitor to sign-in instead of the start;
+  - the account menu, the notifications button and the sign-in page's demo button had accessible
+    names that left out text they show (WCAG 2.5.3).
+- `cross-spawn` updated past GHSA-ghv9-86vm-4v8m (a dev-tool dependency).
+
 ### Changed
 
 - Code is split into `api/routes` (thin), `services` (rules and transactions), `core`, `db`,

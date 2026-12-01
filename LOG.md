@@ -2597,3 +2597,101 @@ and after): 2 of 2 caught.
 - `PLAN.md`: Phase 9 ticked as done (LOG 026–042), with its frontend CI job and Compose setup.
   Phase 10 is now in progress, with its spec.
 - The resume point is updated.
+
+## 044 — 2026-12-01 — Phase 10 Slice A: the end-to-end suite, and what it found
+
+**V1, the demo check for members** (commit 842e071):
+- **Backend:** `UserResponse` gains `is_demo`, read from `demo_workspace_id` (pydantic
+  `validation_alias` and a before-validator). So `/auth/session`, `/auth/me` and every auth
+  response say whether an account is a demo account.
+- **Demo route:** it rebuilt its response from `session.model_dump()`, which dropped the field. It
+  now passes the session's models as they are.
+- **Frontend:** the account menu and the account page ask `/api/demo/workspaces/current` only when
+  `is_demo` is true.
+- **Tests first:**
+  - a backend test checks the session, `/me` and the demo response;
+  - a frontend test opens a member's account page and menu, and expects no request to `/api/demo/`.
+  - Both failed before the fix. The demo-switch unit test's fake session gained `is_demo: true`,
+    as the API now sends it.
+- **Breaks:** 3 of 3 caught (the menu asking every account, the page asking every account,
+  `is_demo` always false).
+
+**Dependency found on the way** (commit ba1b491):
+- `npm audit` began reporting GHSA-ghv9-86vm-4v8m (critical: command injection on Windows) for
+  `cross-spawn` 7.0.6, pulled in by eslint and the shadcn CLI. It wasn't in the bundle.
+- `npm audit fix` moved it to 7.1.2, within every dependent's range; only the lockfile changed.
+- **Caution, recorded:** every fixed release is only 2–3 days old (7.1.0 came on 2026-11-28).
+  - They were published by the package's long-time maintainer.
+  - `npm audit signatures`: 525 packages with verified registry signatures, 225 with attestations.
+
+**V2, the end-to-end suite** (`frontend/e2e/`, `frontend/playwright.config.ts`):
+- **Dev dependencies, approved with the spec:** `@playwright/test` 1.65.1 (2026-11-13; the same
+  Chromium build as the local cache) and `@axe-core/playwright` 4.14.0 (2026-10-15). I chose
+  4.14.0 over 4.14.1, which was a week old.
+- **What runs:** Chromium at 1440×900 and at 390×844 (touch), against Docker Compose on :8080.
+  - A fixture fails any test on a console error or an uncaught exception. A test allows only the
+    status lines it causes on purpose: a wrong password (401/403), a refused deletion (409), and a
+    non-member's 404.
+  - `expectAccessible` runs axe-core with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and
+    `wcag22aa`.
+- **19 flows at 2 sizes, 38 runs:**
+  - landing: folding to a chosen version, which ends flat (LOG 042), and Replay;
+  - sign in, sign up, and the 404;
+  - sign-up errors; sign out; a wrong password; the return path;
+  - a new document by paste, PDF and DOCX; search, and pages of 20;
+  - write, withdraw, restore, compare and activity;
+  - share with roles; a viewer leaves; a non-member gets "not found"; a share notification;
+  - the notifications inbox and page;
+  - the account export, and deletion (refused, then done);
+  - the demo workspace with account switching.
+- **Tooling:** `tsconfig.e2e.json` brings the suite into `npm run typecheck`, and ESLint already
+  covers it. Vitest only collects `src/`. The files are named `*.spec.ts`, so the floor guard treats
+  them as tests.
+
+**What the suite found, all fixed** (commit 74053f8):
+1. **Sign out landed on `/sign-in`**, not the start. It cleared the session while still on a
+   signed-in page, and that page's guard redirected before `navigate('/')` finished. The unit
+   test passed because of jsdom's timing. It now awaits `navigate` (a promise in data mode), then
+   clears the session.
+2. **Deleting an account:** the same bug and the same fix.
+3. **Accessibility, `label-content-name-mismatch`, WCAG 2.5.3**, three controls named in ways
+   that left out visible text:
+   - the account menu (`aria-label` over an initial and the name);
+   - the notifications button with unread notices (`aria-label` over the word and the count);
+   - the sign-in and sign-up page's demo button (named by its first line only).
+
+   Each is now named by its content. The demo button's two lines are separated by a space, because
+   the name was "insteadPrivate". The notifications name is one phrase hidden visually, because a
+   separate comma came out as "Notifications , 1".
+   - The demo-button unit test now expects the full name, in place of its old `aria-describedby`
+     check.
+
+**Deliberate breaks** (each built in `scratchpad/fe-breaks/frontend`, served with `vite preview`
+on :5199, against the same API; a baseline run of the unbroken copy passed first): 3 of 3 caught.
+- Sign out clears the session before leaving: "sign out…" failed at both sizes (`/sign-in`).
+- The inbox button named by `aria-label` again: axe failed at both sizes.
+- Members ask for a demo workspace again: the console guard failed the account flow at both sizes.
+
+**CI:** a new `e2e` job.
+- It installs from the lockfile, then installs Chromium with `npx playwright install --with-deps`.
+- It runs `docker compose up --build -d` and waits for `/api/health/ready` through nginx, then runs
+  `npm run e2e`.
+- On failure, it uploads the report and traces and prints the services' logs.
+- `CONSTRAINTS.md` gains an "End to end" row, and `AGENTS.md` the command and the "Always" line.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .`: clean.
+- `pytest --cov`: 533 passed, 1 skipped; coverage 98%.
+- Postgres suite: 534 passed.
+- `npm run typecheck`, `npm run lint`: clean. `npm run test:coverage`: 128 passed; coverage
+  91.65 / 85.01 / 89.8 / 93.53.
+- `npm run build`: clean. `python scripts/bundle_budget.py`: 126.6 of 133 kB, and 221.0 of
+  232 kB. `npm audit`: 0.
+- `npm run e2e`: 38 passed, 0 flaky.
+
+**Docs followed:**
+- Playwright test configuration and CI: https://playwright.dev/docs/test-configuration, https://playwright.dev/docs/ci
+- axe-core with Playwright: https://playwright.dev/docs/accessibility-testing
+- WCAG 2.2, Label in Name: https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html
+- React Router `useNavigate` (a promise in data mode): https://reactrouter.com/api/hooks/useNavigate
+- Pydantic validation aliases: https://docs.pydantic.dev/latest/concepts/alias/#validation-alias

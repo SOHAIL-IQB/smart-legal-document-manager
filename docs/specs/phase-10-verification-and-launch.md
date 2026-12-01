@@ -74,6 +74,11 @@ Done means:
 - Acceptance: every flow passes at both widths with no console errors; failures are fixed
   test-first.
 
+**Slice A done 2026-12-01 (LOG 044):**
+- V0 records and V1 `is_demo` are done.
+- V2: the suite is in `frontend/e2e/`, beside the app it tests and its lockfile, and runs in the
+  `e2e` CI job. It has 19 flows at 2 sizes.
+
 ### Slice B — Audits
 
 **V3. Accessibility (WCAG 2.2 AA)**

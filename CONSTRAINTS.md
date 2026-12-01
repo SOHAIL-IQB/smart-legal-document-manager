@@ -33,6 +33,7 @@ Checked by `python scripts/floor_guard.py --base origin/main` (exit 0 clean, 1 v
 | Tests (frontend) | All pass | `npm test` | before commit, CI |
 | Coverage (frontend) | statements at least 88.5%, branches at least 83.5%, functions at least 86%, lines at least 90.5% (measured 89.19%, 84.36%, 86.78%, 91.44% on 2026-11-30; 0.5% ratchet tolerance) | `npm run test:coverage` (floors from `frontend/quality.json`) | CI |
 | Bundle (frontend) | initial JavaScript at most 133 kB gzip, all JavaScript at most 232 kB gzip (measured 126.6 kB and 221.0 kB on 2026-11-30; about 5% headroom) | `npm run build && python scripts/bundle_budget.py` | CI |
+| End to end | Every flow passes in Chromium at a desktop and a phone size, with no console error and no axe-core violation of WCAG 2.2 A or AA | `npm run e2e` (in `frontend/`) against `docker compose up --build` | before commit, CI |
 | In step | Every number above is the one CI and `frontend/quality.json` enforce | `pytest tests/test_constraints_sync.py` | before commit, CI |
 
 At least two checks are external (pip-audit, gitleaks): they judge the code against outside data,
