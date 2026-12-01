@@ -175,6 +175,7 @@ test('sign in: offers an account and the demo instead', async () => {
   const demo = screen.getByRole('button', {
     name: /^Open a demo workspace instead Private to you, with sample contracts\. Deleted after 24\shours\.$/,
   })
+  expect(demo.getAttribute('aria-labelledby')).toBeNull() // named by its content, not by its first line
   await user.click(demo)
   expect(await screen.findByText('the account page')).toBeTruthy()
   expect(calls.some((c) => c.url === '/api/demo/workspaces' && c.init.method === 'POST')).toBe(true)
