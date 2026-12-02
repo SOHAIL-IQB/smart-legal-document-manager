@@ -1,6 +1,6 @@
 import data from './msa-history.json'
 
-// The sample agreement's real history (checked against the seed by tests/test_landing_sample.py).
+// The sample agreement's real history (checked against the seed by backend/tests/test_landing_sample.py).
 
 export type Mark = 'ins' | 'del'
 export type Segment = { text: string; mark?: Mark }

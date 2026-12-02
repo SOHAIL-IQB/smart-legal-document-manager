@@ -33,7 +33,7 @@ services:
       inside:
 
   api:
-    build: .
+    build: ./backend
     restart: unless-stopped
     depends_on:
       db:

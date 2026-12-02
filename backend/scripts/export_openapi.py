@@ -11,7 +11,7 @@ from pathlib import Path
 
 from app.main import app
 
-SNAPSHOT = Path(__file__).resolve().parents[1] / "frontend/src/api/openapi.json"
+SNAPSHOT = Path(__file__).resolve().parents[2] / "frontend/src/api/openapi.json"
 
 
 def render() -> str:

@@ -22,7 +22,7 @@ The options weighed (Phase 8 spec, D2):
 Option 3: `POST /api/demo/workspaces` creates a workspace of its own for each visitor.
 
 - **What it holds:** three fresh demo accounts and the four sample contracts, with their history,
-  sharing, activity and notifications. The sample data is defined once (`app/services/sample_data.py`)
+  sharing, activity and notifications. The sample data is defined once (`backend/app/services/sample_data.py`)
   and shared with the seed script.
 - **Who you are:** the visitor is signed in as the first account. They can switch to the other two
   (`/api/demo/workspaces/current/switch`) to see each role.

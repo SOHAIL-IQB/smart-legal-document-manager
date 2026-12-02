@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-tests/test.db
+backend/tests/test.db
 .env
 .ruff_cache/
 .coverage

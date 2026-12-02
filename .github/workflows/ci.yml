@@ -8,7 +8,11 @@ on:
 
 jobs:
   backend:
+    # The API in backend/, and the repository's tools in tools/ (linted here, tested in the suite).
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
 
     steps:
       - name: Checkout repository
@@ -19,14 +23,15 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements-dev.txt
+          cache-dependency-path: backend/requirements-dev.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      - name: Lint
+      - name: Lint (backend and tools)
+        working-directory: .
         run: |
           ruff check .
           ruff format --check .
@@ -54,6 +59,9 @@ jobs:
           --health-retries 10
     env:
       PG_URL: postgresql+psycopg://postgres:postgres@localhost:5432/sldm_test
+    defaults:
+      run:
+        working-directory: backend
 
     steps:
       - name: Checkout repository
@@ -64,7 +72,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements-dev.txt
+          cache-dependency-path: backend/requirements-dev.txt
 
       - name: Install dependencies
         run: |
@@ -125,7 +133,7 @@ jobs:
 
       - name: Bundle budget
         working-directory: .
-        run: python scripts/bundle_budget.py
+        run: python tools/bundle_budget.py
 
   e2e:
     # Every flow in a real browser against the whole product (nginx, the API and Postgres in
@@ -199,7 +207,7 @@ jobs:
       - name: Dependency audit (pip-audit, exits 1 on any known vulnerability)
         run: |
           python -m pip install pip-audit==2.10.1
-          pip-audit -r requirements.txt
+          pip-audit -r backend/requirements.txt
 
       - name: Secret scan of the full history (gitleaks, output redacted)
         run: >-
@@ -220,5 +228,5 @@ jobs:
             base="HEAD~1"
           fi
           echo "Comparing against $base"
-          python scripts/floor_guard.py --base "$base"
+          python tools/floor_guard.py --base "$base"
 

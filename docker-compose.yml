@@ -19,7 +19,7 @@ services:
       retries: 10
 
   api:
-    build: .
+    build: ./backend
     container_name: smart-legal-document-manager-api
     depends_on:
       db:

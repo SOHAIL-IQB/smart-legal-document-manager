@@ -25,8 +25,8 @@ Opcode = tuple[str, int, int, int, int]
 # Matching work allowed for one comparison (review finding H1), in SequenceMatcher cells: a
 # region of n old and m new elements is charged n * m. With autojunk off, difflib's time grows
 # faster than that for repetitive regions with dense edits (its recursion rescans), so the value
-# was set by the worst pattern measured: 0.30 s at 250,000 cells (LOG.md 017). Typical documents
-# use a tiny fraction of it, because unique lines anchor the alignment first.
+# was set by the worst pattern measured: 0.30 s at 250,000 cells (docs/development/LOG.md 017).
+# Typical documents use a tiny fraction of it, because unique lines anchor the alignment first.
 MAX_COMPARE_CELLS = 250_000
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from app.services import sample_data
 
-HISTORY = Path(__file__).parent.parent / "frontend/src/pages/landing/msa-history.json"
+HISTORY = Path(__file__).resolve().parents[2] / "frontend/src/pages/landing/msa-history.json"
 # v4 restores v2, so its text is v2's.
 VERSIONS = [sample_data.MSA_V1, sample_data.MSA_V2, sample_data.MSA_V3_REJECTED, sample_data.MSA_V2]
 

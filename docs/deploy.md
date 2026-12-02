@@ -94,7 +94,7 @@ on HTTPS for every `localhost` port, the development stack's too.
   memory, per process. Run one API container, or add a shared store first
   ([ADR 0001](adr/0001-authentication-and-authorization.md)).
 - **Memory:** each file parse runs in a worker limited to 1 GiB, with 4 at once. Size the host for
-  about 5 GiB plus Postgres, or lower `PARSE_MAX_CONCURRENT` in `app/utils/extract.py`.
+  about 5 GiB plus Postgres, or lower `PARSE_MAX_CONCURRENT` in `backend/app/utils/extract.py`.
 
 ## Verified
 

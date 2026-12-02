@@ -5,7 +5,7 @@ const note = (value: unknown) => (typeof value === 'string' && value ? `: “${v
 const fromFile = (details: Record<string, unknown>) =>
   details.source === 'upload' && typeof details.source_filename === 'string' ? ` from ${details.source_filename}` : ''
 
-/** One activity event as a sentence, in the record's own facts (app/services: `activity.record`). */
+/** One activity event as a sentence, in the record's own facts (backend/app/services: `activity.record`). */
 export function describeActivity(item: ActivityItem): string {
   const who = item.actor_name
   const d = (item.details ?? {}) as Record<string, unknown>

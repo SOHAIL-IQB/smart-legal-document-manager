@@ -1,6 +1,6 @@
 """Phase 3 regression tests for audit defects B2, B3, B4.
 
-Written before the fix and run against the old code first (see LOG.md entry 006).
+Written before the fix and run against the old code first (see docs/development/LOG.md entry 006).
 """
 
 import os

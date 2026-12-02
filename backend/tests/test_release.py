@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app.core.config import get_settings
 
-CHANGELOG = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
+CHANGELOG = Path(__file__).resolve().parents[2] / "CHANGELOG.md"
 
 
 def newest_release() -> str:

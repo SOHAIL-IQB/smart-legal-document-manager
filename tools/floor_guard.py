@@ -14,7 +14,7 @@ One deliberate deviation from the reference: a new Exceptions row is *reported* 
 when it lacks an owner or an expiry date within 90 days. With direct pushes to main, a blocking
 row would make the documented escape hatch unusable.
 
-Usage: python scripts/floor_guard.py [--base <ref>]   (default base: origin/main)
+Usage: python tools/floor_guard.py [--base <ref>]   (default base: origin/main)
 
 A deliberate exception is a row in CONSTRAINTS.md's Exceptions table (which this guard reports
 when added, so it shows up in review) plus a path glob in `.constraintsignore`.

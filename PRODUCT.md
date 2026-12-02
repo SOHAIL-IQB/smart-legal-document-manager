@@ -8,8 +8,8 @@ web
 
 ## Stack
 
-React + Vite + TypeScript in `frontend/` (owner decision D2, 2026-11-22, `PLAN.md` §2), talking
-to the existing FastAPI backend under `/api`. Planned libraries (`PLAN.md` §3, assumption 7):
+React + Vite + TypeScript in `frontend/` (owner decision D2, 2026-11-22, `docs/development/PLAN.md` §2), talking
+to the existing FastAPI backend under `/api`. Planned libraries (`docs/development/PLAN.md` §3, assumption 7):
 Tailwind CSS with shadcn/ui primitives (21st.dev components build on these), TanStack Query,
 React Router, react-hook-form with zod. Deployment target is not decided yet (Phase 10).
 
@@ -84,8 +84,8 @@ What the product can truthfully claim, because the backend proves it with tests:
 
 ## Evidence on Hand
 
-- Real: the working backend, 460 automated tests, CI, the performance measurements in `PERF.md`,
-  and the demo data from `scripts/seed.py` (all sample text is original, not legal advice).
+- Real: the working backend, 460 automated tests, CI, the performance measurements in `docs/development/PERF.md`,
+  and the demo data from `backend/scripts/seed.py` (all sample text is original, not legal advice).
 - None: customers, users, testimonials, logos, press, usage numbers or reviews. Future work must
   not invent any of these.
 

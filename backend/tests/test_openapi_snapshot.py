@@ -15,5 +15,5 @@ def test_the_committed_openapi_snapshot_matches_the_api():
 
 
 def test_the_snapshot_lives_in_the_frontend():
-    expected = Path(__file__).resolve().parents[1] / "frontend/src/api/openapi.json"
+    expected = Path(__file__).resolve().parents[2] / "frontend/src/api/openapi.json"
     assert expected == SNAPSHOT

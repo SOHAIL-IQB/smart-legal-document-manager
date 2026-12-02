@@ -1,8 +1,8 @@
 """Phase 7 T6 (review finding R5): PDF/DOCX parsing runs in a separate worker process.
 
-Revised after the adversarial review (LOG.md 014): a plain subprocess with stdin/stdout instead of
-multiprocessing, a scrubbed environment, reason codes instead of messages, a byte cap on output,
-one deadline that includes start-up, and a cap on concurrent parsers.
+Revised after the adversarial review (docs/development/LOG.md 014): a plain subprocess with
+stdin/stdout instead of multiprocessing, a scrubbed environment, reason codes instead of messages,
+a byte cap on output, one deadline that includes start-up, and a cap on concurrent parsers.
 """
 
 import contextlib
@@ -157,7 +157,7 @@ def test_txt_files_do_not_start_a_worker(monkeypatch):
     assert extract.extract_text("a.txt", b"Plain clause.").text == "Plain clause."
 
 
-# --- cycle-2 review fixes (LOG.md 014) ------------------------------------------------------------
+# --- cycle-2 review fixes (docs/development/LOG.md 014) -----------------------------------------
 
 
 def test_waiting_for_a_slot_does_not_eat_the_parse_deadline(monkeypatch):
@@ -249,7 +249,7 @@ def test_float_cpu_seconds_are_accepted():
     assert text
 
 
-# --- cycle-3 review findings (LOG.md 014) ------------------------------------------------------
+# --- cycle-3 review findings (docs/development/LOG.md 014) --------------------------------------
 
 
 def test_a_reply_header_larger_than_any_real_one_is_unreadable():

@@ -1,0 +1,3 @@
+# Ruff for the repository-wide tools in tools/; the backend has its own settings in
+# backend/pyproject.toml, which this extends so both follow the same rules.
+extend = "backend/pyproject.toml"

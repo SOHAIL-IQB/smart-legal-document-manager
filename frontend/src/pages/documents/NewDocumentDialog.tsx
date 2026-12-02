@@ -11,7 +11,7 @@ import { FileDrop } from '@/components/FileDrop'
 import { describeError } from '@/lib/errors'
 import { useReturnFocus } from '@/lib/useReturnFocus'
 
-// The API's own limit for pasted text (app/schemas/common.py).
+// The API's own limit for pasted text (backend/app/schemas/common.py).
 const MAX_CONTENT_CHARS = 2_000_000
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }

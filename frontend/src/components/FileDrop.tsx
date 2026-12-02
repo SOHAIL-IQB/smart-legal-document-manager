@@ -1,7 +1,7 @@
 import { FileUp } from 'lucide-react'
 import { useId, useState, type DragEvent, type Ref } from 'react'
 
-// The API's own upload limits (app/core/config.py): PDF, DOCX or TXT, up to 10 MB.
+// The API's own upload limits (backend/app/core/config.py): PDF, DOCX or TXT, up to 10 MB.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 export const ACCEPTED = ['.pdf', '.docx', '.txt']
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from app.main import app
 
-README = Path(__file__).resolve().parents[1] / "README.md"
+README = Path(__file__).resolve().parents[2] / "README.md"
 PLACEHOLDER = re.compile(r"\{[^}]*\}")
 
 

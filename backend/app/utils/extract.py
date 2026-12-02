@@ -90,7 +90,7 @@ def _txt_text(data: bytes) -> str:
 # - a byte cap on the reply, so the server's memory is bounded even if the worker isn't;
 # - CPU-time and address-space limits inside the worker (`resource`, Unix);
 # - at most PARSE_MAX_CONCURRENT workers at once; beyond that the API answers 503 busy.
-# Design and the adversarial review that led to it: LOG.md entry 014.
+# Design and the adversarial review that led to it: docs/development/LOG.md entry 014.
 
 PARSE_TIMEOUT_SECONDS = 20.0  # parse deadline, counted from when a worker slot is free
 PARSE_SLOT_WAIT_SECONDS = 5.0  # how long to wait for a free slot before answering 503

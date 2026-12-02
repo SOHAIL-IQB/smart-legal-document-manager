@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "bundle_budget.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "bundle_budget.py"
 _spec = importlib.util.spec_from_file_location("bundle_budget", SCRIPT)
 bundle_budget = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bundle_budget)

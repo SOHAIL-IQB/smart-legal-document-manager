@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-GUARD = Path(__file__).resolve().parents[1] / "scripts" / "floor_guard.py"
+GUARD = Path(__file__).resolve().parents[2] / "tools" / "floor_guard.py"
 
 BASE_TEST = """def test_total():
     assert add(1, 2) == 3

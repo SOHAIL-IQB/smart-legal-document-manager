@@ -3,7 +3,7 @@
 Header values follow the OWASP HTTP Headers Cheat Sheet
 (https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html). Proxy behavior is
 uvicorn 0.54's ProxyHeadersMiddleware (read from the installed source; the online docs were
-unreachable when this was written, see LOG.md).
+unreachable when this was written, see docs/development/LOG.md).
 """
 
 import pytest

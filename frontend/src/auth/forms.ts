@@ -6,7 +6,7 @@ import { z } from 'zod'
 // `$ZodConfig` in zod/v4/core: "Disable JIT schema compilation. Useful in environments that disallow eval.")
 z.config({ jitless: true })
 
-// The API's own limits (app/schemas/user.py), checked here first so mistakes show without a request.
+// The API's own limits (backend/app/schemas/user.py), checked here first so mistakes show without a request.
 const isEmail = (value: string) => z.email().safeParse(value).success
 const email = z
   .string()

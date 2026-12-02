@@ -4,7 +4,8 @@
 
 Builds its own dataset through the API (one bench user, N contracts of ~3,000 words with three
 versions each), then times each endpoint sequentially and prints p50 / p95 / max in milliseconds.
-Measure, don't optimize: numbers go to PERF.md, and only a p95 over budget (200 ms) justifies work.
+Measure, don't optimize: numbers go to docs/development/PERF.md, and only a p95 over budget
+(200 ms) justifies work.
 """
 
 import argparse

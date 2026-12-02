@@ -8,8 +8,8 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("floor_guard", ROOT / "scripts" / "floor_guard.py")
+ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location("floor_guard", ROOT / "tools" / "floor_guard.py")
 floor_guard = importlib.util.module_from_spec(_spec)
 sys.modules["floor_guard"] = floor_guard  # its @dataclass looks itself up here
 _spec.loader.exec_module(floor_guard)
@@ -47,4 +47,4 @@ def test_frontend_coverage_floors_are_the_ones_vitest_enforces():
 def test_bundle_budgets_are_the_ones_ci_enforces():
     b = QUALITY["bundle_gzip_kb"]
     assert stated("Bundle (frontend)", "max") == [b["initial"], b["total"]]
-    assert "python scripts/bundle_budget.py" in CI
+    assert "python tools/bundle_budget.py" in CI

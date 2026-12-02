@@ -6,11 +6,11 @@ Run after `npm run build`. Both are measured gzipped (level 9), in kB of 1,000 b
 - total: every `.js` file in `dist/assets`, lazy routes included.
 
 The limits live in `frontend/quality.json` (`bundle_gzip_kb`), which CONSTRAINTS.md states and
-`tests/test_constraints_sync.py` keeps in step. CSS, fonts and images are not counted.
+`backend/tests/test_constraints_sync.py` keeps in step. CSS, fonts and images are not counted.
 
 Exit codes: 0 within budget, 1 over budget, 2 the check could not run. 2 never reads as 0.
 
-Usage: python scripts/bundle_budget.py [--dist frontend/dist] [--quality frontend/quality.json]
+Usage: python tools/bundle_budget.py [--dist frontend/dist] [--quality frontend/quality.json]
 """
 
 from __future__ import annotations

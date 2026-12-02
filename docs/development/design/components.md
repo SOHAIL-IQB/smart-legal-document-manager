@@ -1,7 +1,7 @@
 # Component candidates (Phase 8, D5)
 
 Sourced from 21st.dev on 2026-11-27 for Inkstep's screens, after the visual world was locked (the
-Folding Sequence, `.impeccable/surfaces/frontend-src-pages-landing-tsx.md`).
+Folding Sequence, `impeccable/surfaces/frontend-src-pages-landing-tsx.md`).
 
 **Rules for every part:**
 - **Behavior and structure come from the catalog; the look comes from the world.** impeccable treats

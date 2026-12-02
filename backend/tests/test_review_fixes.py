@@ -1,4 +1,7 @@
-"""Regression tests for review findings R1-R3 (LOG.md entry 009). Written before the fixes."""
+"""Regression tests for review findings R1-R3 (docs/development/LOG.md entry 009).
+
+Written before the fixes.
+"""
 
 import pytest
 from sqlalchemy import event, select
