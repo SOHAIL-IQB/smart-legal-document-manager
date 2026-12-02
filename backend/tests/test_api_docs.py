@@ -1,4 +1,6 @@
-"""Phase 7 T9: the README's endpoint table must match the running API exactly.
+"""Phase 7 T9: the endpoint table must match the running API exactly.
+
+The table was in the README; since the repository was restructured it is in docs/api.md.
 
 documentation-and-adrs: a doc that drifts from the code still reads as authoritative, so the
 table is checked against the app's own OpenAPI schema on every test run.
@@ -9,7 +11,7 @@ from pathlib import Path
 
 from app.main import app
 
-README = Path(__file__).resolve().parents[2] / "README.md"
+README = Path(__file__).resolve().parents[2] / "docs" / "api.md"
 PLACEHOLDER = re.compile(r"\{[^}]*\}")
 
 

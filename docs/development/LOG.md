@@ -3035,3 +3035,82 @@ the API, then the `v1.0.0` tag, pushed.
 - The stack was rebuilt; the running API reports 2.0.0. `npm run e2e`: 58 passed.
 
 **After this commit:** push, CI green, then the annotated tag `v2.0.0` on it, pushed.
+
+## 049 — 2026-12-02 — The repository laid out as backend/ and frontend/
+
+**Asked:** polish the repository like the Hike sneaker store's. That means a backend and frontend
+structure, unnecessary files removed, the README and the GitHub About updated.
+- **Reference read first** (`gh api`): Hike's About has a description, a homepage and 12 topics.
+  Its README has a banner, shields badges, then About, Screenshots, Features, Tech stack, Getting
+  started, Project structure and License. CONTRIBUTING and CODE_OF_CONDUCT sit at its root.
+- **Decided by the owner,** each option recommended: the `backend/`, `frontend/`, `tools/`, `docs/`
+  layout; the design-tool briefs moved into docs; the proposed About; and both community files.
+
+**Moves** (`git mv`, 120 renames, so history follows every file):
+- `app/`, `migrations/`, `tests/`, `alembic.ini`, `pyproject.toml`, the requirements files,
+  `Dockerfile`, `.dockerignore` and `.env.example` → `backend/`.
+- `scripts/`:
+  - the backend's scripts → `backend/scripts/`;
+  - `floor_guard.py` and `bundle_budget.py`, which CI runs over the whole repository → `tools/`.
+- `PLAN.md`, `LOG.md` and `PERF.md` → `docs/development/`.
+- `USER_GUIDE.md` → `docs/user-guide.md`.
+- `.impeccable/` and `docs/design/components.md` → `docs/development/design/`.
+  - The design tool's untracked cache went back to `.impeccable/`, which `.git/info/exclude` already
+    covers.
+- **Removed:** `frontend/components.json`, the shadcn CLI's config; the CLI was removed in d51bb87.
+
+**Paths updated:**
+- **Build and CI:**
+  - Compose builds the API from `./backend` (dev and prod);
+  - CI runs the backend jobs in `backend/`, lints from the root (a root `ruff.toml` extends
+    `backend/pyproject.toml`, so `tools/` gets the same rules; `--show-settings` confirmed
+    line-length 100), runs pip-audit on `backend/requirements.txt`, and runs the tools from
+    `tools/`.
+- **Tests and the guard:**
+  - tests that read root files resolve `parents[2]`;
+  - the tool tests load `tools/`;
+  - `.constraintsignore` and the Exceptions rows W1–W5 give the new paths;
+  - `export_openapi` writes to the same snapshot.
+- **Unchanged on purpose:** the parse worker's `PYTHONPATH` (`parents[2]` of `extract.py`) now
+  points at `backend/`, which is where `app` lives, and `/app` in the image.
+- **Living docs:**
+  - AGENTS.md and CONSTRAINTS.md (commands, the layout);
+  - PRODUCT.md, the changelog's opening lines, ADRs 0002 and 0004, `docs/deploy.md`;
+  - the frontend's comments naming backend files.
+  - Six comment lines went over 100 characters and were rewrapped.
+- **Left as written:** historical records (this log, the specs, past changelog entries) keep the
+  paths of their time. The changelog says so.
+
+**Docs:**
+- **README:** rewritten in the Hike style (banner, badges, About, Screenshots, Features, Tech stack,
+  Getting started, Project structure, Architecture, Quality, Documentation, License).
+- **`docs/api.md`:** the API reference and operations sections moved here. `test_api_docs.py` now
+  reads the endpoint table there; its assertions are unchanged, and it passes.
+- **New files:**
+  - `CONTRIBUTING.md`: set up, the checks, the rules, where things are;
+  - `CODE_OF_CONDUCT.md`: adopts the Contributor Covenant 2.1 by link, with reports through
+    GitHub, since the owner's email is private;
+  - a rewritten `frontend/README.md`.
+- **Links:** a link check of every living Markdown file found one broken image path (the user
+  guide's), now fixed. All resolve.
+
+**Also:**
+- `backend/pyproject.toml` said 0.2.0; now 2.0.0.
+- The API image now holds only the backend: the security audit's "copies the whole repository"
+  note is closed. `tests` and `Dockerfile` are excluded from it too.
+
+**Verification:**
+- `ruff check .`, `ruff format --check .` (from the root, with `tools/`): clean.
+- In `backend/`:
+  - `pytest --cov --cov-fail-under=97.5`: 540 passed, 1 skipped; 98.26%.
+  - Postgres suite: 541 passed.
+  - The CI migration round trip (`alembic upgrade head`, `downgrade base`, `upgrade head`, `check`,
+    `downgrade base`): no drift.
+- Frontend: typecheck and lint clean; 151 tests passed; build clean.
+- `python tools/bundle_budget.py`: 127.3 of 133 kB, and 222.2 of 232 kB.
+- `python tools/floor_guard.py --base origin/main`: clean, exit 0.
+  - It reported the five moved exception rows for review, as designed.
+  - The moved tests were recognised as renames, so no "assertion removed".
+- **Docker:** the dev stack was rebuilt from `./backend`, is healthy, and the image holds only the
+  backend. `npm run e2e`: 58 passed.
+- `docker-compose.prod.yml`: `config` valid, and its API image builds from `./backend`.

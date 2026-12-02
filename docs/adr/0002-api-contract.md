@@ -83,7 +83,8 @@ every observable behavior becomes something a client depends on (Hyrum's law).
 
 ## Consequences
 
-- The README endpoint table is checked against the live OpenAPI schema by
-  `tests/test_api_docs.py`, so it can't silently drift from the code.
+- The endpoint table (in the README until the restructure, now `docs/api.md`) is checked against
+  the live OpenAPI schema by
+  `backend/tests/test_api_docs.py`, so it can't silently drift from the code.
 - Adding an idempotency key later is additive: an optional header on the two unsafe endpoints.
 - The frontend's API client owns the snake_case ↔ camelCase mapping.

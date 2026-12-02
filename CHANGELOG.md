@@ -2,8 +2,19 @@
 
 All notable changes to this project. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). `B1`–`B16` are the defects found in the
-original code (`PLAN.md` §4, `LOG.md` 002); `R1`–`R8` are findings of the backend review
-(`LOG.md` 009).
+original code (`docs/development/PLAN.md` §4, `LOG.md` 002); `R1`–`R8` are findings of the backend
+review (`LOG.md` 009). The log is `docs/development/LOG.md`. Entries before the repository was
+restructured name files by their paths at the time.
+
+## [Unreleased]
+
+### Changed
+
+- **The repository is laid out as `backend/` and `frontend/`.** The API, its migrations, tests and
+  scripts are in `backend/`; the CI checks are in `tools/`; the plan, the log and the design notes are
+  in `docs/development/`; the user guide is `docs/user-guide.md`. History follows every file.
+- Removed `frontend/components.json`, the config for the shadcn CLI, which is no longer used.
+- `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` added.
 
 ## [2.0.0] — 2026-12-02
 
