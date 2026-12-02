@@ -34,15 +34,18 @@ phase was planned, specified and recorded with its evidence in [`docs/`](docs/).
 
 ## Screenshots
 
-| A contract and its versions | Two versions compared |
+| | |
 |---|---|
-| ![A contract's page: its versions in the margin, the current one being read](docs/screenshots/document.jpg) | ![Two versions side by side, removed words struck through and added words underlined](docs/screenshots/compare.jpg) |
-| **Sharing with roles** | **Your documents** |
-| ![The share dialog: the owner and an editor, and a field to add someone by email](docs/screenshots/share.jpg) | ![The documents list: numbered rows with title, role, versions, words and last change](docs/screenshots/documents.jpg) |
+| ![A contract's page: its versions in the margin, the current one being read](docs/screenshots/document.jpg) | **Every version, in the margin.** Each save is a new version, numbered for good. A withdrawn version stays on the record, marked by a dashed line. A restore adds the old text again as a new version, marked by a double line. Concurrent saves queue instead of colliding. |
+| ![Two versions compared side by side, removed words struck through and added words underlined](docs/screenshots/compare.jpg) | **Compare any two, word by word.** Side by side, removed words struck through and added words underlined. Unchanged stretches fold away, and spacing-only changes are said as such. A 2 MB contract compares in hundredths of a second, with a fixed budget per request. |
+| ![The share dialog: the owner and an editor, and a field to add someone by email as a viewer](docs/screenshots/share.jpg) | **Share with roles.** Owners manage access and can withdraw; editors write, upload and restore; viewers read and compare. Someone without access can't tell a document exists: the answer is 404, not 403. |
+| ![The documents list: numbered rows with each document's title, your role, versions, words and last change](docs/screenshots/documents.jpg) | **All your documents, in one list.** Search titles and text, filter by your role, sort, and page through them. The address keeps the view, so Back and shared links work. ⌘K jumps to any document from anywhere. |
+
+**On a phone:**
 
 <p>
-  <img src="docs/screenshots/landing-phone.jpg" alt="The landing page on a phone" width="260">
-  <img src="docs/screenshots/compare-phone.jpg" alt="A comparison on a phone: each changed line as version 1, then version 4" width="260">
+  <img src="docs/screenshots/landing-phone.jpg" alt="The landing page on a phone" width="270">
+  <img src="docs/screenshots/compare-phone.jpg" alt="A comparison on a phone: each changed line shown as version 1, then version 4" width="270">
 </p>
 
 ## Features
