@@ -44,8 +44,9 @@ phase was planned, specified and recorded with its evidence in [`docs/`](docs/).
 **On a phone:**
 
 <p>
-  <img src="docs/screenshots/landing-phone.jpg" alt="The landing page on a phone" width="270">
-  <img src="docs/screenshots/compare-phone.jpg" alt="A comparison on a phone: each changed line shown as version 1, then version 4" width="270">
+  <img src="docs/screenshots/landing-phone.jpg" alt="The landing page on a phone" width="32%">
+  <img src="docs/screenshots/documents-phone.jpg" alt="The documents list on a phone: search, filters, and each document with its owner, role and latest version" width="32%">
+  <img src="docs/screenshots/compare-phone.jpg" alt="A comparison on a phone: each changed line shown as version 1, then version 4" width="32%">
 </p>
 
 ## Features
